@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sumate como tester de Dado Dice | Rolesencia</title>
+  <meta name="description" content="Probá Dado Dice, la app de dados 3D para rol de Rolesencia, antes que nadie. Dos pasos, Android, y la versión Pro de regalo al lanzamiento.">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.rolesencia.com/testers">
+  <meta property="og:title" content="Dado Dice: buscamos testers">
+  <meta property="og:description" content="Dados 3D para rol en Android. Probala 3 semanas y llevate la Pro de regalo al lanzamiento.">
+  <meta property="og:image" content="https://www.rolesencia.com/assets/images/og-testers-dado-dice.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/assets/css/reset.css">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <style>
+    /* Solo lo propio de esta página; el resto sale de style.css (hero, títulos, tarjetas, botones). */
+    .logo-dado { width: 88px; height: auto; margin: 0 auto 1.25rem; display: block; }
+    .about.me .about-text strong { color: var(--white); }
+
+    .pasos { max-width: 640px; margin: 0 auto; display: grid; gap: 1.5rem; counter-reset: paso; }
+    .pasos .skill-card { max-width: none; }
+    .pasos .skill-title { display: flex; align-items: center; gap: 0.75rem; }
+    .pasos .skill-title::before {
+      counter-increment: paso; content: counter(paso);
+      flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: 50%;
+      background: var(--orange-blood); color: var(--white);
+      display: grid; place-items: center; font-size: 1rem;
+    }
+    .pasos p { line-height: 1.7; margin-bottom: 0.75rem; }
+    .pasos .btn-primary { display: block; text-align: center; font-size: 1.05rem; padding: 0.9rem 1rem; margin: 1rem 0; }
+    .pasos .nota { font-size: 0.9rem; color: var(--gray); border-left: 4px solid var(--dark-orchid); background: var(--off-white); padding: 0.75rem 1rem; border-radius: 0 8px 8px 0; margin: 0; }
+    .pasos a:not(.btn-primary) { color: var(--dark-blue); text-decoration: underline; }
+
+    .demo { background-color: var(--off-white); max-width: none; text-align: center; }
+    .demo video { width: min(100%, 300px); aspect-ratio: 9 / 16; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); background: #000; }
+
+    .faq .about-card { margin: 0 auto; width: 100%; }
+    .faq dt { font-family: var(--font-primary); font-weight: 600; color: var(--dark-blue); margin-top: 1.25rem; }
+    .faq dt:first-child { margin-top: 0; }
+    .faq dd { color: var(--dark); line-height: 1.7; margin: 0.35rem 0 0; }
+    .faq dd ol { list-style: decimal; padding-left: 1.25rem; margin: 0.5rem 0; }
+    .faq dd li { margin-bottom: 0.35rem; }
+    .faq dd .aviso { color: var(--gray); font-size: 0.9rem; }
+    .faq a { color: var(--dark-blue); text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="logo">
+      <a href="/">
+        <img src="/assets/images/logo-rolesencia.png" alt="Rolesencia" class="logo-img">
+      </a>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="section about me">
+      <div class="about-content">
+        <svg class="logo-dado" viewBox="30 24 48 58" role="img" aria-label="Logo de Dado Dice">
+          <path d="M41 26 H67 Q76 26 76 35 V61 Q76 70 67 70 H50 L36 80 L39 70 Q32 69 32 61 V35 Q32 26 41 26 Z" fill="#FFFFF0"/>
+          <g fill="#2E4087"><circle cx="44" cy="37" r="3.9"/><circle cx="64" cy="37" r="3.9"/><circle cx="44" cy="48" r="3.9"/><circle cx="64" cy="48" r="3.9"/><circle cx="44" cy="59" r="3.9"/><circle cx="64" cy="59" r="3.9"/></g>
+        </svg>
+        <h1 class="about-title">Probá Dado Dice antes que nadie</h1>
+        <h2 class="about-subtitle">Dados 3D para rol, con tus tiradas en Discord</h2>
+        <p class="about-text">Usala 3 semanas en tu Android y llevate la <strong>versión Pro de regalo</strong> al lanzamiento.</p>
+        <div class="about-actions">
+          <a href="#pasos" class="btn btn-vercel">
+            <img src="/assets/images/icon-dice.svg" alt="" class="btn-icon">
+            Quiero ser tester
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="pasos" class="section">
+      <h2 class="section-title">Cómo sumarte</h2>
+      <ol class="pasos">
+        <li class="skill-card">
+          <h3 class="skill-title">Unite al grupo de testers</h3>
+          <p>Entrá con la <strong>misma cuenta de Google que usás en Play Store</strong> y tocá «Unirse al grupo».</p>
+          <a class="btn-primary" href="https://groups.google.com/g/testers-dado-dice" target="_blank" rel="noopener">Unirme al grupo</a>
+          <p class="nota">Si después de unirte ves «No tienes permiso para acceder», no pasa nada: ya estás adentro. Volvé a esta página y seguí con el paso 2.</p>
+        </li>
+        <li class="skill-card">
+          <h3 class="skill-title">Instalá la prueba</h3>
+          <p>Tocá <strong>«Convertirte en tester»</strong> y después <strong>«Descargar en Google Play»</strong>.</p>
+          <a class="btn-primary" href="https://play.google.com/apps/testing/com.rolesencia.diceroller" target="_blank" rel="noopener">Instalar Dado Dice</a>
+          <p class="nota">Si te da error justo después de unirte al grupo, esperá unos minutos y volvé a tocar el botón: Google tarda un poco en registrarte.</p>
+        </li>
+        <li class="skill-card">
+          <h3 class="skill-title">Jugá con la app 3 semanas</h3>
+          <p>Dejala instalada y usala en tus sesiones, mientras preparás o para tirar un rato. Si algo no te cierra, contámelo en <a href="mailto:contacto@rolesencia.com">contacto@rolesencia.com</a>.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section demo">
+      <h2 class="section-title">Así funciona</h2>
+      <video src="/assets/videos/teaser-dado-dice.mp4" poster="/assets/images/teaser-dado-dice-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Tirada de 2d20 en Dado Dice que aparece en un canal de Discord"></video>
+    </section>
+
+    <section class="section faq">
+      <h2 class="section-title">Preguntas rápidas</h2>
+      <div class="about-container">
+        <dl class="about-card">
+          <dt>¿Funciona en iPhone?</dt>
+          <dd>Por ahora no. La prueba es solo para Android.</dd>
+
+          <dt>¿Tiene costo?</dt>
+          <dd>No. La prueba es gratis y no tiene publicidad.</dd>
+
+          <dt>¿Necesito Discord?</dt>
+          <dd>No. Los dados funcionan sin conexión; Discord es opcional, para que tus tiradas salgan en el canal de tu mesa.</dd>
+
+          <dt>¿Cómo conecto el canal de Discord de mi mesa?</dt>
+          <dd>
+            <ol>
+              <li>En Discord, abrí la configuración del canal donde querés las tiradas (⚙ Editar canal) y entrá a <strong>Integraciones → Webhooks</strong>.</li>
+              <li>Tocá <strong>«Nuevo webhook»</strong> y después <strong>«Copia la URL del webhook»</strong>. Si querés, ponele de nombre «Dado Dice».</li>
+              <li>En Dado Dice, abrí <strong>Ajustes → Discord</strong>, activá «Enviar las tiradas a Discord», pegá la URL en «Webhook del canal» y tocá <strong>«Enviar prueba»</strong>.</li>
+            </ol>
+            <span class="aviso">Para crear el webhook necesitás permiso para gestionar webhooks en ese servidor: si no sos admin, pedile a quien lo sea que lo cree y te pase la URL. Cuidala como una contraseña, porque quien la tenga puede escribir en ese canal.</span>
+          </dd>
+
+          <dt>¿Qué datos usa?</dt>
+          <dd>Lo explicamos en la <a href="/privacidad/dado-dice">política de privacidad de Dado Dice</a>.</dd>
+        </dl>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2026 Rolesencia · Lucas Eliel Sosa</p>
+  </footer>
+
+</body>
+</html>
