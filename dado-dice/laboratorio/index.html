@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Laboratorio de dados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Noto+Serif:ital,wght@0,700;1,700&family=Roboto:wght@700&family=Roboto+Condensed:wght@700&family=Dancing+Script:wght@700&family=Noto+Sans+Mono:wght@500;700&display=swap">
+<style>
+/* VOICE: taller de artesano, directo, en castellano rioplatense.
+   IDEA: la mesa de fieltro del Taller de skins, con una lupa sobre la foto del dado real.
+   PICTURE: un d20 y un d6 vivos, fijos a la vista mientras se mueven los controles.
+   COLOUR and TYPE: fieltro verde casi negro y el dorado del Dado Legendario (igual que el Taller); Space Grotesk + Inter.
+   LAYOUT: vista fija a la izquierda y controles a la derecha; en el celular, el dado queda pegado arriba. */
+:root { color-scheme: dark; --bg:#12161d; --surface:#1b212b; --surface-2:#232b37; --line:#2f3946; --fg:#e8ecf1; --muted:#9aa6b5;
+  --brass:#e2b45a; --pro:#c79bff; --free:#6fd3a6; --warn:#ffb35c;
+  --f-display:"Space Grotesk","Segoe UI",system-ui,sans-serif; --f-body:"Inter","Segoe UI",system-ui,sans-serif; --f-mono:"Noto Sans Mono",ui-monospace,Consolas,monospace; --r:12px; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--f-body); overflow-x: clip;
+  padding: max(20px, env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) 64px max(16px, env(safe-area-inset-left,0px)); }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 36px; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(28px, 4.4vw, 44px); } h2 { font-size: 22px; } h3 { font-size: 16px; }
+p { margin: 0; } .lede { color: var(--muted); max-width: 70ch; margin-top: 8px; }
+code { font-family: var(--f-mono); font-size: 13px; overflow-wrap: anywhere; }
+.taller { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.vista { position: sticky; top: calc(env(safe-area-inset-top,0px) + 12px); display: grid; gap: 12px; }
+.mesa { border-radius: var(--r); border: 1px solid var(--line); overflow: hidden; background: radial-gradient(120% 90% at 50% 35%, #1f3b3a 0%, #142423 55%, #0d1615 100%); }
+.mesa canvas { display: block; width: 100%; height: auto; aspect-ratio: 560 / 320; }
+@media (max-width: 860px) {
+  .taller { display: block; } .vista { display: contents; } .vista > *, .controles { margin-bottom: 14px; }
+  .mesa { position: sticky; top: env(safe-area-inset-top,0px); z-index: 5; box-shadow: 0 10px 22px rgba(0,0,0,.55); }
+  .mesa canvas { width: auto; height: min(32vh, 220px); margin: 0 auto; }
+}
+.controles { display: grid; gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; }
+.panel h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.panel h3 small { font: 400 12px var(--f-body); color: var(--muted); }
+.nota { font-size: 13px; color: var(--muted); }
+.chips, .acciones, .muestras { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 13px; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip[aria-pressed="true"] { background: var(--brass); color: #1a1206; border-color: var(--brass); font-weight: 600; }
+.chip .x { color: var(--muted); font-weight: 700; padding-left: 4px; }
+.btn { font: 600 14px var(--f-body); border-radius: 10px; padding: 11px 14px; cursor: pointer; border: 1px solid var(--brass); background: var(--brass); color: #1a1206; }
+.btn.sec { background: transparent; color: var(--brass); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.foto { position: relative; border-radius: 10px; overflow: hidden; border: 1px dashed var(--line); background: #0b0e13; min-height: 120px; display: grid; place-items: center; }
+.foto canvas { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: none; }
+.zoom { position: absolute; right: 8px; top: 8px; display: flex; gap: 6px; }
+.zoom button { font: 700 18px var(--f-body); width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: rgba(18,22,29,.85); color: var(--fg); cursor: pointer; }
+.zoom button.txt { width: auto; padding: 0 10px; font-size: 13px; }
+.zoom button[aria-pressed="true"] { background: var(--brass); color: #1a1206; border-color: var(--brass); }
+.foto .vacio { color: var(--muted); font-size: 13px; padding: 24px; text-align: center; }
+.informe { display: grid; gap: 4px; font-size: 13px; }
+.informe div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+.informe span:last-child { color: var(--muted); text-align: right; }
+.tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.tab { font: inherit; font-size: 12px; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px; cursor: pointer; display: grid; justify-items: center; gap: 6px; }
+.tab[aria-selected="true"] { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+.sw { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,.2); }
+.extra { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 13px; color: var(--muted); }
+.extra input[type="color"] { width: 44px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 2px; }
+.check { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.muestra { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,.22); cursor: pointer; padding: 0; }
+.muestra[aria-pressed="true"] { border-color: var(--brass); box-shadow: 0 0 0 2px var(--brass); }
+.esp { display: grid; gap: 2px; }
+.esp .ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.esp .ends b { color: var(--fg); font-weight: 600; }
+input[type="range"] { width: 100%; height: 26px; background: transparent; -webkit-appearance: none; appearance: none; }
+input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+input[type="range"]::-moz-range-track { height: 10px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%; background: var(--brass); border: 3px solid var(--bg); }
+input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--brass); border: 3px solid var(--bg); }
+input[type="text"], textarea { font: 16px var(--f-body); color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }
+textarea { font: 13px/1.5 var(--f-mono); min-height: 90px; resize: vertical; }
+.codigo { background: #0b0e13; border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; max-height: 320px; }
+.codigo pre { margin: 0; font: 12.5px/1.6 var(--f-mono); color: #cfe3ff; white-space: pre; }
+.ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.dato { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.dato .k { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dato .v { font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; font-size: 14px; }
+.ok { color: var(--free); } .mal { color: var(--warn); }
+.dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.ref { font: inherit; text-align: left; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 0; overflow: hidden; cursor: pointer; display: grid; }
+.ref[aria-pressed="true"] { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass); }
+.ref img, .ref .sinfoto { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #0b0e13; }
+.ref .sinfoto { display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+.ref span { padding: 8px 10px 10px; font-size: 13px; line-height: 1.3; }
+.ref b { display: block; font-size: 14px; }
+.lista { margin: 0; padding-left: 18px; display: grid; gap: 6px; } .lista li::marker { color: var(--brass); }
+</style></head><body>
+<div class="wrap">
+  <header>
+    <h1>Laboratorio de dados</h1>
+    <p class="lede">Subí la foto de un dado (o de varios y tocá el que querés) y el laboratorio intenta copiar su diseño. Después lo ajustás con espectros continuos que combinan cosas que hoy la app no permite, como purpurina con vetas o un dado entre purpurina y splatter. Todo se guarda como una ficha <code>dadodice.skin/2</code>, pensada para que el creador de la app la lea el día que llegue.</p>
+  </header>
+
+  <div class="taller">
+    <div class="vista">
+      <div class="mesa"><canvas id="lienzo" width="560" height="320" aria-label="Vista previa de un d20 y un d6 con el diseño armado"></canvas></div>
+      <div class="panel" style="gap:8px">
+        <div class="esp"><div class="ends"><span>Girar la luz</span><b id="luzV">220°</b></div><input type="range" id="luz" min="0" max="360" value="220" aria-label="Girar la luz"></div>
+        <div class="chips" id="fondos" aria-label="Fondo de la mesa"></div>
+        <div class="extra"><label class="check"><input type="checkbox" id="auto"> Girar solo</label><label class="check"><input type="checkbox" id="especial"> Dado especial (aristas rojas)</label><button class="chip" id="semilla" type="button">Otra variación del patrón</button></div>
+      </div>
+      <div class="ficha" id="ficha"></div>
+    </div>
+
+    <div class="controles">
+      <div class="panel">
+        <h3>1 · Foto del dado <small>tocá el dado para analizar esa zona</small></h3>
+        <label class="btn sec" style="text-align:center">Elegir foto<input type="file" id="archivo" accept="image/*" hidden></label>
+        <div class="foto" id="fotoBox"><p class="vacio" id="fotoVacio">Sin foto todavía. Funciona mejor con luz pareja, el dado ocupando buena parte de la foto y sin fondo del mismo color.</p><canvas id="foto" hidden></canvas><div class="zoom" id="zoom" hidden><button type="button" id="zMenos" aria-label="Alejar">−</button><button type="button" id="zMas" aria-label="Acercar">+</button><button type="button" class="txt" id="zTodo">Ver todo</button><button type="button" class="txt" id="gotero" aria-pressed="false">Gotero</button></div></div>
+        <div class="chips" id="dados"></div>
+        <p class="nota" id="dadosNota">Tocá un dado (o un número de abajo) para encerrarlo en el círculo. Arrastrá el círculo para moverlo, arrastrá afuera para desplazar la foto y pellizcá o usá + / − para hacer zoom.</p>
+        <div class="esp"><div class="ends"><span>Zona que se analiza</span><b id="areaV">30 %</b></div><input type="range" id="area" min="2" max="48" value="30" aria-label="Tamaño de la zona"></div>
+        <div class="informe" id="informe"></div>
+        <p class="nota">Es una aproximación: colores, partículas y vetas salen bastante bien; translucidez y metal casi nunca (dependen de la luz de la foto), así que ajustalos a ojo. Si un color sale mal (por ejemplo números dorados sobre resina), elegí su pestaña en Colores, tocá <b>Gotero</b> y tocá ese color en la foto.</p>
+      </div>
+
+      <div class="panel">
+        <h3>2 · Colores <small>la muestra activa recibe el color</small></h3>
+        <div class="tabs" role="tablist" id="tabs"></div>
+        <p class="nota" id="tabNota"></p>
+        <div class="extra"><label class="check">Exacto <input type="color" id="picker"></label><code id="hex"></code><label class="check" id="autoArWrap"><input type="checkbox" id="autoAr"> Aristas automáticas</label><label class="check" id="autoBnWrap"><input type="checkbox" id="autoBn"> Borde automático</label><label class="check" id="tono3Wrap"><input type="checkbox" id="usaTono3"> Usar 3.er tono</label><label class="check" id="tmaxWrap"><input type="checkbox" id="usaTmax"> Color propio</label></div>
+        <div class="muestras" id="clasicos" aria-label="Colores clásicos de dados"></div>
+      </div>
+
+      <div class="panel"><h3>3 · Cuerpo <small>espectros continuos</small></h3><div id="espCuerpo" class="controles" style="gap:10px"></div>
+        <label class="check nota"><input type="checkbox" id="bicolor"> Caras alternadas (como Bicolor)</label>
+        <div class="chips" id="modoDeg" aria-label="Forma del degradado"></div>
+        <p class="nota">Degradado radial: el centro del dado en el cuerpo y las esquinas y aristas hacia el secundario y el 3.er tono, como en las resinas.</p></div>
+      <div class="panel"><h3>4 · Vetas <small>de mármol a nebulosa</small></h3><div id="espVetas" class="controles" style="gap:10px"></div></div>
+      <div class="panel"><h3>5 · Partículas <small>de purpurina a splatter</small></h3><div id="espPart" class="controles" style="gap:10px"></div></div>
+
+      <div class="panel">
+        <h3>6 · Números <small>las 7 tipografías de la app</small></h3>
+        <div class="chips" id="tipos"></div>
+        <div id="espNum" class="controles" style="gap:10px"></div>
+        <label class="check nota"><input type="checkbox" id="forzar"> Forzar legibilidad como la app hoy (si el color no se lee, pasa a blanco o negro)</label>
+      </div>
+
+      <div class="panel">
+        <h3>Tus referencias <small>la versión más fiel de cada foto que mandaste</small></h3>
+        <div class="refs" id="refs"></div>
+        <p class="nota">Tocá una para cargarla y seguir ajustándola. Las fotos completas están en el Grimorio, en <code>OUTPUTS/referencias-dados/</code>.</p>
+      </div>
+
+      <div class="panel">
+        <h3>7 · Mis dados <small>se guardan en este navegador</small></h3>
+        <div class="acciones" style="flex-wrap:nowrap"><input type="text" id="nombre" aria-label="Nombre del diseño" placeholder="Nombre del dado"><button class="btn" id="guardar" type="button">Guardar</button></div>
+        <div class="chips" id="biblio"></div>
+        <p class="nota" id="biblioNota"></p>
+        <h3 style="margin-top:6px">Puntos de partida</h3>
+        <div class="chips" id="presets"></div>
+        <div class="acciones"><button class="btn sec" id="azar" type="button">Sorprendeme</button></div>
+      </div>
+
+      <div class="panel">
+        <h3>8 · Para la app <small>hoy y mañana</small></h3>
+        <p class="nota"><b style="color:var(--fg)">Hoy</b>: lo más parecido con el código actual (línea para <code>CatalogoSkins.kt</code>). <span class="mal">Es aproximada: solo lleva estilo, colores y tipografía; los espectros (cantidades, tamaños, foil, translucidez, degradado radial) no entran en el código de hoy.</span></p>
+        <div class="codigo"><pre id="kotlin"></pre></div>
+        <p class="nota" id="perdida"></p>
+        <p class="nota"><b style="color:var(--fg)">Ficha completa</b>: guarda <b>todo</b> lo que ves en la muestra. Es lo que hay que copiar para no perder el diseño.</p>
+        <div class="codigo"><pre id="json"></pre></div>
+        <div class="acciones"><button class="btn" id="copiarJson" type="button">Copiar ficha completa</button><button class="btn sec" id="copiarKt" type="button">Copiar línea de hoy (aproximada)</button><span class="nota" id="copiado" aria-live="polite"></span></div>
+        <textarea id="importar" aria-label="Pegar una ficha" placeholder="Pegá acá una ficha dadodice.skin/2 para cargarla"></textarea>
+        <div class="acciones"><button class="btn sec" id="cargar" type="button">Cargar ficha</button><span class="nota" id="importNota" aria-live="polite"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="dos">
+    <div class="panel">
+      <h2>Cómo entra en la app</h2>
+      <ul class="lista">
+        <li><b>Una ficha, cinco capas</b>: colores (con 3.er tono opcional para degradados de resina y color propio para el número máximo), cuerpo (translucidez, metal, degradado vertical, radial o en capas de colada, nitidez de las franjas, esmerilado, brillo), vetas (con remolino para humo y tinta en resina), partículas (de purpurina a splatter y de purpurina a foil) y números (con tinta metálica). Cada capa es un pase de dibujo; el renderer de hoy ya tiene tres de esos pases (cuerpo, vetas del Mármol, destellos de la Purpurina) como estilos separados.</li>
+        <li><b>Los 9 estilos actuales son puntos de este espacio</b>: Sólido es todo en 0; Mármol es vetas con turbulencia baja; Purpurina es partículas con forma 0; Gema es translucidez alta. Por eso una skin vieja se puede convertir a la ficha nueva. "Imagen por cara" queda aparte.</li>
+        <li><b>La semilla</b> fija el patrón: el mismo número da las mismas vetas y partículas en cualquier teléfono.</li>
+        <li><b>Gratis o Pro</b>: la ficha no decide el plan. Propuesta para cuando llegue: Pro si cualquier espectro de vetas, partículas, translucidez o metal pasa de 0.</li>
+      </ul>
+      <p class="nota">Material para la sesión de skins, después del release de Dado Dice (Poda Radical). No se integra antes.</p>
+    </div>
+    <div class="panel">
+      <h3>Modelo propuesto (Kotlin)</h3>
+      <div class="codigo"><pre>@Serializable
+data class SkinV2(
+  val formato: String = "dadodice.skin/2",
+  val nombre: String,
+  val semilla: Int,
+  val colores: Colores,       // cuerpo, secundario, tono3?, terciario, tinta, tintaMax?, contorno?, aristas?
+  val cuerpo: Cuerpo,         // translucidez, metal, degradado, degradadoModo (vertical | radial | capas),
+                              // nitidez (suave → franjas), angulo (capas), esmerilado, arcoiris (tonos → rueda de color),
+                              // brillo (0..1), bicolor
+  val vetas: Vetas,           // cantidad, turbulencia (mármol → nebulosa), escala, remolino (rectas → humo), nacar (mica que brilla),
+                              // zona (por todo el dado → juntas en una zona)
+  val particulas: Particulas, // cantidad, forma (purpurina → splatter), tamano, destello, foil,
+                              // nucleo (repartidas → en un núcleo), nivel (asentadas abajo → llenan el núcleo)
+  val numeros: Numeros,       // tipografia, contorno, forzarLegible, metal (tinta plana → metálica), tamano (chicos → llenan la cara), margen (al borde de la cara), contornoGrosor (0 = sin borde; reemplaza a contorno),
+                              // trazo (fino → grueso; 0.5 = el de la tipografía)
+)</pre></div>
+      <p class="nota">Los nombres coinciden 1 a 1 con la ficha JSON de arriba, así que se lee con <code>kotlinx.serialization</code> sin traducción.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+// ---------- Color ----------
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const hexToRgb = h => { h = h.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); };
+const toHsl = h => { const [r, g, b] = hexToRgb(h).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1)), hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [hh * 60, s, l]; };
+const rgbToHex = c => "#" + c.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0")).join("").toUpperCase();
+const mix = (a, b, t) => rgbToHex(hexToRgb(a).map((v, i) => v + (hexToRgb(b)[i] - v) * t));
+const lumi = h => { const [r, g, b] = hexToRgb(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contraste = (a, b) => { const x = lumi(a), y = lumi(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const legible = bg => contraste("#000000", bg) >= contraste("#FFFFFF", bg) ? "#000000" : "#FFFFFF";
+const fromHsl = (h, s, l) => { h = ((h % 360) + 360) % 360; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return rgbToHex([f(0) * 255, f(8) * 255, f(4) * 255]); };
+const romano = n => { if (n === 0) return "N"; const v = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]; let s = "", r = n; for (const [a, b] of v) while (r >= a) { s += b; r -= a; } return s; };
+
+// ---------- Ruido con semilla ----------
+const hash2 = (x, y, s) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 982451653)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+const vnoise = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s); return lerp(lerp(a, b, u), lerp(c, d, u), v); };
+const fbm = (x, y, s) => { let t = 0, a = 0.5, f = 1; for (let o = 0; o < 4; o++) { t += a * vnoise(x * f, y * f, s + o * 17); a *= 0.5; f *= 2; } return t / 0.9375; };
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+
+// ---------- Datos ----------
+const TIPOS = [["CLASICA", "Clásica", '700 VARpx "Noto Serif", Georgia, serif'], ["MODERNA", "Moderna", '700 VARpx Roboto, Arial, sans-serif'], ["TECNICA", "Técnica", '700 VARpx "Noto Sans Mono", monospace'], ["MANUSCRITA", "Manuscrita", '700 VARpx "Dancing Script", cursive'], ["ANTIGUA", "Antigua", 'italic 700 VARpx "Noto Serif", Georgia, serif'], ["CONDENSADA", "Condensada", '700 VARpx "Roboto Condensed", sans-serif'], ["ROMANA", "Romana", '700 VARpx "Noto Serif", Georgia, serif']];
+const CLASICOS = [["Blanco", "#FFFFFF"], ["Marfil", "#F2EAD3"], ["Negro", "#111111"], ["Gris", "#757575"], ["Rojo", "#C62828"], ["Rojo casino", "#8E0000"], ["Naranja", "#EF6C00"], ["Amarillo", "#F9A825"], ["Verde", "#2E7D32"], ["Turquesa", "#00897B"], ["Celeste", "#4FC3F7"], ["Azul", "#1565C0"], ["Azul marino", "#0D1B2A"], ["Violeta", "#6A1B9A"], ["Rosa", "#D81B60"], ["Marrón", "#6D4C41"], ["Dorado", "#D4AF37"], ["Plateado", "#C0C0C0"], ["Cobre", "#B87333"]];
+const COLS = [["cuerpo", "Cuerpo", "El color base del dado."], ["secundario", "Secundario", "Vetas, degradado, caras alternadas y brillo nocturno."], ["tono3", "3.er tono", "Tercer color del degradado: cuerpo → secundario → 3.er tono, como las resinas de varios colores."], ["terciario", "Partículas", "Purpurina, motas o salpicaduras."], ["tinta", "Números", "Si no se lee sobre el cuerpo, se cambia a blanco o negro como en la app."], ["tintaMax", "N.º máximo", "Color propio del número más alto (20 en el d20, 6 en el d6), como el crítico pintado de rojo en algunos sets. Sin color propio: igual que los números."], ["contorno", "Borde núm.", "Color del borde de los números (se ve si la perilla de borde pasa de 0). Automático: blanco o negro según la tinta."], ["aristas", "Aristas", "Sin color propio: cuerpo oscurecido 45 %."]];
+const ESPECTROS = [
+  ["espCuerpo", "cuerpo.translucidez", "Opaco", "Gema"], ["espCuerpo", "cuerpo.metal", "Mate", "Metal"], ["espCuerpo", "cuerpo.degradado", "Liso", "Degradado"], ["espCuerpo", "cuerpo.brillo", "Apagado", "Brillo nocturno"],
+  ["espCuerpo", "cuerpo.nitidez", "Degradado suave", "Franjas nítidas"], ["espCuerpo", "cuerpo.angulo", "Capas horizontales", "Capas giradas (180°)"], ["espCuerpo", "cuerpo.esmerilado", "Pulido", "Esmerilado"], ["espCuerpo", "cuerpo.arcoiris", "Sus colores", "Arcoíris"],
+  ["espVetas", "vetas.cantidad", "Sin vetas", "Muchas vetas"], ["espVetas", "vetas.turbulencia", "Mármol", "Nebulosa"], ["espVetas", "vetas.escala", "Finas", "Amplias"], ["espVetas", "vetas.remolino", "Rectas", "Remolinos (humo)"], ["espVetas", "vetas.nacar", "Vetas sin brillo", "Mica nacarada"], ["espVetas", "vetas.zona", "Vetas por todo el dado", "Juntas en una zona"],
+  ["espNum", "numeros.tamano", "Números chicos", "Grandes (llenan la cara)"], ["espNum", "numeros.margen", "Poco margen al borde", "Mucho margen"], ["espNum", "numeros.contornoGrosor", "Números sin borde", "Borde grueso"], ["espNum", "numeros.metal", "Tinta plana", "Tinta metálica"], ["espNum", "numeros.trazo", "Trazo fino", "Trazo grueso"],
+  ["espPart", "particulas.cantidad", "Sin partículas", "Cargado"], ["espPart", "particulas.forma", "Purpurina", "Splatter"], ["espPart", "particulas.tamano", "Chicas", "Grandes"], ["espPart", "particulas.destello", "Mate", "Destella"], ["espPart", "particulas.foil", "Purpurina", "Foil (lámina metálica)"], ["espPart", "particulas.nucleo", "Repartidas", "En un núcleo"], ["espPart", "particulas.nivel", "Asentadas abajo", "Llenan el núcleo"]];
+const base = () => ({ nombre: "Mi dado", semilla: 1234, colores: { cuerpo: "#1A1040", secundario: "#3B2A8C", tono3: null, terciario: "#E8D8FF", tinta: "#FFFFFF", tintaMax: null, aristas: null },
+  cuerpo: { translucidez: 0, metal: 0, degradado: 0, degradadoModo: "vertical", nitidez: 0, angulo: 0, esmerilado: 0, arcoiris: 0, brillo: 0, bicolor: false }, vetas: { cantidad: 0, turbulencia: 0.5, escala: 0.5, remolino: 0, nacar: 0, zona: 0 },
+  particulas: { cantidad: 0, forma: 0, tamano: 0.4, destello: 0, foil: 0, nucleo: 0, nivel: 1 }, numeros: { tipografia: "CLASICA", contorno: false, contornoGrosor: null, forzarLegible: false, metal: 0, tamano: 0.18, margen: 0.2, trazo: 0.5 } });
+// Ficha de afuera (vieja, importada o guardada) → ficha completa: los campos que falten toman el valor por defecto.
+const normal = o => { const n = base(); for (const k of ["colores", "cuerpo", "vetas", "particulas", "numeros"]) Object.assign(n[k], (o && o[k]) || {}); n.nombre = String((o && o.nombre) || "Importado"); n.semilla = +(o && o.semilla) || 1234; return n; };
+const P = (n, c, o) => { const s = base(); s.nombre = n; Object.assign(s.colores, c); for (const k in o) Object.assign(s[k], o[k]); return s; };
+const PRESETS = [
+  P("Purpurina galáctica", { cuerpo: "#1A1040", secundario: "#3B2A8C", terciario: "#E8D8FF" }, { vetas: { cantidad: .55, turbulencia: .9 }, particulas: { cantidad: .8, forma: .05, tamano: .35, destello: .9 }, cuerpo: { translucidez: .15 } }),
+  P("Splatter neón", { cuerpo: "#141414", secundario: "#333333", terciario: "#39FF14", tinta: "#FF2E7E" }, { particulas: { cantidad: .55, forma: .95, tamano: .6 } }),
+  P("Mármol clásico", { cuerpo: "#F2EAD3", secundario: "#5B5B5B", tinta: "#111111" }, { vetas: { cantidad: .7, turbulencia: .08, escala: .5 } }),
+  P("Nebulosa", { cuerpo: "#0B1030", secundario: "#7B2FBE", terciario: "#FFFFFF" }, { vetas: { cantidad: .95, turbulencia: 1, escala: .4 }, particulas: { cantidad: .35, forma: 0, tamano: .15, destello: .6 }, cuerpo: { brillo: .2 } }),
+  P("Gema con purpurina", { cuerpo: "#8E0000", terciario: "#FFD700" }, { cuerpo: { translucidez: .7 }, particulas: { cantidad: .5, forma: .1, tamano: .3, destello: .8 } }),
+  P("Hueso viejo", { cuerpo: "#E8DCC2", secundario: "#B9A47E", terciario: "#6D4C41", tinta: "#3E2723" }, { vetas: { cantidad: .35, turbulencia: .6 }, particulas: { cantidad: .3, forma: .7, tamano: .25 }, numeros: { tipografia: "ANTIGUA" } }),
+  P("Acero pulido", { cuerpo: "#8A939B", tinta: "#111111" }, { cuerpo: { metal: .9 } }),
+  P("Brasas", { cuerpo: "#1A0A00", secundario: "#FF6D00", terciario: "#FFD180" }, { cuerpo: { degradado: .5, brillo: .7 }, particulas: { cantidad: .4, forma: .5, tamano: .3, destello: .5 } }),
+  // Iterados contra fotos de dados de resina (OUTPUTS/skins-referencias/)
+  // Ronda 2 (refs 7 a 11): números grandes, trazo, núcleo de purpurina, mica nacarada y arcoíris
+];
+const REFERENCIAS = [{"n": "Resina boreal", "foto": null, "nota": "Tu primera foto: siete dados de resina violeta, turquesa y azul con foil", "ficha": {"nombre": "Resina boreal", "semilla": 1234, "colores": {"cuerpo": "#2FA59A", "secundario": "#1E62B8", "tono3": "#5A2A8C", "terciario": "#B8CFA4", "tinta": "#E2B13C", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0.95, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0, "nacar": 0, "zona": 0}, "particulas": {"cantidad": 0.55, "forma": 0.3, "tamano": 0.5, "destello": 0.5, "foil": 0.85, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "CLASICA", "contorno": false, "contornoGrosor": null, "forzarLegible": false, "metal": 0, "tamano": 0.18, "margen": 0.2, "trazo": 0.5}}}, {"n": "Blue Space", "foto": null, "nota": "Tu diseño propio, armado en el laboratorio", "ficha": {"nombre": "Blue Space", "semilla": 73396, "colores": {"cuerpo": "#4FC3F7", "secundario": "#0D1B2A", "tono3": "#1565C0", "terciario": "#EF6C00", "tinta": "#FFFFFF", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 1, "metal": 0, "degradado": 0.88, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0.45, "bicolor": false}, "vetas": {"cantidad": 0.87, "turbulencia": 0.1, "escala": 0.09, "remolino": 0, "nacar": 0, "zona": 0}, "particulas": {"cantidad": 1, "forma": 0, "tamano": 0.22, "destello": 0.54, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "CONDENSADA", "contorno": false, "contornoGrosor": null, "forzarLegible": false, "metal": 0, "tamano": 0.18, "margen": 0.2, "trazo": 0.5}}}, {"n": "Aurora con pan de oro", "foto": null, "nota": "Capas violeta, esmeralda y cian con pan de oro", "ficha": {"nombre": "Aurora con pan de oro", "semilla": 4242, "colores": {"cuerpo": "#5B3FA8", "secundario": "#1E9070", "tono3": "#1FB8C8", "terciario": "#D9C76A", "tinta": "#EBB53C", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.7, "angulo": 0.12, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.2, "forma": 0.2, "tamano": 1, "destello": 0.5, "foil": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.6, "trazo": 0.4, "margen": 0.2}}}, {"n": "Lava y obsidiana", "foto": null, "nota": "Resina naranja con capa negra y foil cobre", "ficha": {"nombre": "Lava y obsidiana", "semilla": 777, "colores": {"cuerpo": "#E8501C", "secundario": "#050304", "tono3": null, "terciario": "#C8813F", "tinta": "#D9B04A", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.8, "angulo": 0.85, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.35, "forma": 0.2, "tamano": 0.55, "destello": 0.5, "foil": 0.8}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.5, "tamano": 0.55, "trazo": 0.45, "margen": 0.2}}}, {"n": "Humo de sangre", "foto": null, "nota": "Humo óxido en remolinos, 20 en rojo", "ficha": {"nombre": "Humo de sangre", "semilla": 3131, "colores": {"cuerpo": "#C8562E", "secundario": "#74200F", "tono3": "#262222", "terciario": "#FFFFFF", "tinta": "#F8F5F1", "tintaMax": "#C42A2A", "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.9, "turbulencia": 0.45, "escala": 0.9, "remolino": 1}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0, "tamano": 0.9, "margen": 0.12}}}, {"n": "Ectoplasma", "foto": null, "nota": "Remolinos negro y verde neón", "ficha": {"nombre": "Ectoplasma", "semilla": 4444, "colores": {"cuerpo": "#161C19", "secundario": "#58F07C", "tono3": null, "terciario": "#FFFFFF", "tinta": "#6FD8BC", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 1, "turbulencia": 0.8, "escala": 1, "remolino": 0.8, "zona": 0.45}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.7, "tamano": 0.85, "margen": 0.15, "trazo": 0.55}}}, {"n": "Atardecer esmerilado", "foto": null, "nota": "Capas azul, celeste lechoso y magenta, esmerilado", "ficha": {"nombre": "Atardecer esmerilado", "semilla": 5555, "colores": {"cuerpo": "#3A30D8", "secundario": "#6FA8F0", "tono3": "#E0107E", "terciario": "#222222", "tinta": "#D8D8DA", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.5, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.45, "angulo": 0, "esmerilado": 0.6, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.12, "forma": 0.2, "tamano": 0.1, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.6, "trazo": 0.45, "margen": 0.2}}}, {"n": "Abismo marino", "foto": null, "nota": "Marino casi negro con nubes azul petróleo", "ficha": {"nombre": "Abismo marino", "semilla": 6666, "colores": {"cuerpo": "#0B111F", "secundario": "#2380C0", "tono3": "#7FB4D6", "terciario": "#FFFFFF", "tinta": "#E8EEF0", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.35, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0.2, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.6, "turbulencia": 0.75, "escala": 0.9, "remolino": 0.9, "zona": 0.3}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.5, "tamano": 0.85, "margen": 0.15, "trazo": 0.45}}}, {"n": "Otoño élfico", "foto": null, "nota": "Resina ámbar arcoíris, números celestes", "ficha": {"nombre": "Otoño élfico", "semilla": 7070, "colores": {"cuerpo": "#CDB01C", "secundario": "#2F7A6A", "tono3": "#A03424", "terciario": "#FFFFFF", "tinta": "#89CDDE", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.65, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0, "angulo": 0.3, "esmerilado": 0, "arcoiris": 0.45, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.35, "turbulencia": 0.85, "escala": 0.7, "remolino": 0.8, "nacar": 0}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.3, "tamano": 0.85, "trazo": 0.4, "margen": 0.15}}}, {"n": "Rubí hechizado", "foto": null, "nota": "Rubí y violeta translúcido con foil azul", "ficha": {"nombre": "Rubí hechizado", "semilla": 8080, "colores": {"cuerpo": "#A01E08", "secundario": "#7E58B8", "tono3": "#E4D8E4", "terciario": "#5A9CFF", "tinta": "#E0B030", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.7, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.7, "angulo": 0.7, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.3, "turbulencia": 0.8, "escala": 0.9, "remolino": 0.9, "nacar": 0}, "particulas": {"cantidad": 0.25, "forma": 0.2, "tamano": 0.35, "destello": 0.6, "foil": 0.8, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.85, "trazo": 0.4}}}, {"n": "Frasco de veneno", "foto": null, "nota": "Gris humo con núcleo de purpurina verde", "ficha": {"nombre": "Frasco de veneno", "semilla": 9090, "colores": {"cuerpo": "#8C8E84", "secundario": "#3A3B33", "tono3": null, "terciario": "#9BE85A", "tinta": "#111111", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0.5, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0, "nacar": 0}, "particulas": {"cantidad": 0.5, "forma": 0, "tamano": 0.15, "destello": 0.7, "foil": 0, "nucleo": 0.82, "nivel": 0.6}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0, "tamano": 0.7, "trazo": 0.4}}}, {"n": "Sangre de escarabajo", "foto": null, "nota": "Rojo opaco moteado, números dorados", "ficha": {"nombre": "Sangre de escarabajo", "semilla": 1010, "colores": {"cuerpo": "#6E2A22", "secundario": "#2E0806", "tono3": null, "terciario": "#FFFFFF", "tinta": "#E0B040", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.6, "turbulencia": 0.6, "escala": 0.15, "remolino": 0.3, "nacar": 0}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.3, "tamano": 0.7, "trazo": 0.6}}}, {"n": "Humo y mica de oro", "foto": null, "nota": "Ahumado con mica dorada nacarada", "ficha": {"nombre": "Humo y mica de oro", "semilla": 1111, "colores": {"cuerpo": "#2E170C", "secundario": "#A08A3A", "tono3": "#6B3A10", "terciario": "#FFFFFF", "tinta": "#E8B830", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.35, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.55, "turbulencia": 0.7, "escala": 0.8, "remolino": 1, "nacar": 0.7}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": true, "forzarLegible": false, "metal": 0.5, "tamano": 0.85, "trazo": 0.4}}}]; // fichas finales de las fotos de Lucas (OUTPUTS/skins-referencias/ref-N.json) y sus diseños propios
+let st = base(); Object.assign(st, structuredClone(PRESETS[0]));
+const ui = { luz: 220, especial: false, tab: "cuerpo", fondo: "fieltro" };
+const FONDOS = { fieltro: ["Fieltro", "radial-gradient(120% 90% at 50% 35%, #1f3b3a 0%, #142423 55%, #0d1615 100%)"], blanco: ["Blanco", "#f4f4f2"], gris: ["Gris", "#b9bcc0"], negro: ["Negro", "#0c0c0e"] };
+const get = p => p.split(".").reduce((o, k) => o[k], st);
+const set = (p, v) => { const k = p.split("."); k.slice(0, -1).reduce((o, x) => o[x], st)[k.at(-1)] = v; };
+
+// ---------- Texturas por cara ----------
+const T = 96; let tex = {}, firmaTex = "";
+function blob(g, x, y, r, irr, rnd) { const k = irr < 0.25 ? 6 : 11, giro = rnd() * 6.283; g.beginPath();
+  for (let i = 0; i < k; i++) { const a = giro + i / k * 6.283, rad = r * (1 + (rnd() - 0.5) * 1.3 * irr), px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.closePath(); g.fill(); }
+function texCara(idx, alto, cara, centro, radio) {
+  const c = document.createElement("canvas"); c.width = c.height = T; const g = c.getContext("2d"), id = g.createImageData(T, T), d = id.data;
+  const C = hexToRgb(st.colores.cuerpo), S = hexToRgb(st.colores.secundario), T3 = st.colores.tono3 ? hexToRgb(st.colores.tono3) : null, v = st.vetas, cb = st.cuerpo, seed = st.semilla + idx * 101;
+  const sc = 2 + (1 - v.escala) * 6, conV = v.cantidad > 0.01, b0 = cb.bicolor && idx % 2 === 1 ? S : C;
+  const ang = (cb.angulo || 0) * Math.PI, dX = Math.sin(ang), dY = Math.cos(ang), sDado = st.semilla + (idx >= 20 ? 7 : 0), nit = cb.nitidez || 0, rm = v.remolino || 0;
+  // SkinV2 particulas.nucleo / nivel: la purpurina se junta en un núcleo dentro de la resina (tamaño) y se asienta abajo como un líquido o polvo (nivel 1 = llena el núcleo).
+  // La forma se calcula sobre todo el dado (no por cara), así el núcleo y su superficie se continúan de una cara a otra.
+  const nuc = st.particulas.nucleo || 0, PcN = hexToRgb(st.colores.terciario), mk = nuc > 0.01 ? new Float32Array(T * T) : null, Rc = nuc * 0.8, Lv = 1 - 2 * (st.particulas.nivel ?? 1);
+  // SkinV2 vetas.nacar: las vetas llevan mica nacarada que brilla según la luz (dos capas que se prenden a destiempo al girar la luz).
+  // SkinV2 cuerpo.arcoiris: el color recorre la rueda de tonos alrededor del tono del cuerpo, a lo largo del degradado (capas, radial o vertical), con su saturación y su luz: resina arcoíris o prisma.
+  const arc = cb.arcoiris || 0, [hC, sC, lC] = toHsl(st.colores.cuerpo);
+  const nac = v.nacar || 0, micaA = nac > 0.01 && v.cantidad > 0.01 ? g.createImageData(T, T) : null, micaB = micaA ? g.createImageData(T, T) : null, Mc = hexToRgb(mix(st.colores.secundario, "#FFFFFF", 0.5));
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    const u = x / T, w = y / T, U = u * 2 * cara.ext - cara.ext, V = w * 2 * cara.ext - cara.ext;
+    const X = cara.c[0] + U * cara.bx[0] + V * cara.by[0], Y = cara.c[1] + U * cara.bx[1] + V * cara.by[1], rr0 = clamp(Math.hypot(X - centro[0], Y - centro[1]) / radio);
+    let tt; if (cb.degradadoModo === "radial") tt = Math.pow(rr0, 1.3);
+    else if (cb.degradadoModo === "capas") { // capas de colada: franjas que cruzan todo el dado (no cada cara), con borde ondulado
+      const px0 = (X - centro[0]) / radio, py0 = (Y - centro[1]) / radio, a = px0 * dX + py0 * dY, b = px0 * dY - py0 * dX;
+      tt = clamp(0.5 + a * 0.85 + (fbm(b * 1.8 + 5.3, a * 0.9 + 2.1, sDado + 41) - 0.5) * 0.8); }
+    else tt = clamp((1 - alto) / 2 + (w - 0.5) * 0.35);
+    if (nit > 0.01) { const wd = (1 - 0.94 * nit) / (T3 ? 3 : 2), z = c0 => smooth(c0 - wd / 2, c0 + wd / 2, tt); // nitidez: el degradado se vuelve franjas (cada color, la misma parte)
+      tt = lerp(tt, T3 ? (z(1 / 3) + z(2 / 3)) / 2 : z(0.5), Math.min(1, nit * 1.5)); }
+    let uu = u, ww = w; // remolino: se tuercen las coordenadas de las vetas (deformación de dominio) → humo, tinta en resina, remolinos
+    if (rm > 0.01 && conV) { const qx = vnoise(u * 1.6 + 1.7, w * 1.6 + 9.2, seed + 31) - 0.5, qy = vnoise(u * 1.6 + 8.3, w * 1.6 + 2.8, seed + 37) - 0.5;
+      uu = u + rm * 1.4 * (vnoise(u * 1.8 + qx * 3 + 4.1, w * 1.8 + qy * 3 + 7.3, seed + 43) - 0.5 + qx); ww = w + rm * 1.4 * (vnoise(u * 1.8 + qx * 3 + 1.2, w * 1.8 + qy * 3 + 3.4, seed + 47) - 0.5 + qy); }
+    const gr = !T3 ? C.map((ch, i) => lerp(ch, S[i], tt)) : tt < 0.5 ? C.map((ch, i) => lerp(ch, S[i], tt * 2)) : S.map((ch, i) => lerp(ch, T3[i], (tt - 0.5) * 2));
+    let col = b0.map((ch, i) => lerp(ch, gr[i], cb.degradado));
+    if (arc > 0.01) { const ra = hexToRgb(fromHsl(hC + (tt - 0.5) * 360 * arc, Math.max(sC, 0.45), clamp(lC, 0.28, 0.62))); col = col.map((ch, i) => lerp(ch, ra[i], Math.min(1, arc * 2))); } // poco = tonos vecinos al del cuerpo; 1 = la rueda entera
+    if (cb.translucidez > 0.02) { const li = cb.translucidez * 0.38 * Math.pow(1 - rr0, 2) * (0.2 + 0.8 * Math.max(...col) / 255); col = col.map(ch => lerp(ch, 255, li)); } // luz que atraviesa la resina (la tinta oscura la tapa)
+    if (mk) { const px0 = (X - centro[0]) / radio, py0 = (Y - centro[1]) / radio, dd = Math.hypot(px0, py0) + (fbm(px0 * 2.2 + 3.1, py0 * 2.2 + 8.4, sDado + 71) - 0.5) * 0.25;
+      const sup = Lv + (fbm(px0 * 3 + 1.3, 4.2, sDado + 73) - 0.5) * 0.18, m = smooth(Rc + 0.04, Rc - 0.04, dd) * smooth(sup - 0.03, sup + 0.03, py0); mk[y * T + x] = m;
+      if (m > 0.001) { const gr0 = (hash2(x, y, seed + 77) - 0.5) * 0.7, hondo = 0.72 + 0.4 * smooth(Rc, Rc - 0.3, dd); // purpurina fina (grano claro/oscuro) y más luz en el centro del núcleo
+        const nc = PcN.map(ch => clamp(ch * hondo + (gr0 > 0 ? (255 - ch) * gr0 : ch * gr0), 0, 255)); col = col.map((ch, i) => lerp(ch, nc[i], m * 0.95)); } }
+    // SkinV2 vetas.zona: las vetas se juntan en una zona del dado (máscara de ruido muy amplio sobre todo el dado, que se continúa de una cara a otra)
+    // y el resto queda del color del cuerpo. 0 = por todo el dado (como antes); 1 = una zona chica.
+    const zon = v.zona || 0; let zm = 1; if (zon > 0.01 && conV) { const px0 = (X - centro[0]) / radio, py0 = (Y - centro[1]) / radio, th = lerp(0.3, 0.68, zon);
+      zm = lerp(1, smooth(th - 0.1, th + 0.1, fbm(px0 * 1.1 + 6.7, py0 * 1.1 + 2.9, sDado + 83)), Math.min(1, zon * 3)); }
+    if (conV) { let m = 0;
+      if (v.turbulencia < 0.98) { const s = Math.abs(Math.sin((uu * 1.3 + ww * 0.7) * sc * 1.6 + fbm(uu * sc, ww * sc, seed) * 7 * (1 - rm * 0.6))); m += (1 - v.turbulencia) * (1 - smooth(0, 0.18 + rm * 0.45, s)); }
+      if (v.turbulencia > 0.02) m += v.turbulencia * smooth(0.42 - rm * 0.1, 0.8 - rm * 0.15, fbm(uu * sc * 0.8 + 9.1, ww * sc * 0.8 + 3.7, seed + 7));
+      const k = clamp(m * v.cantidad * 1.25) * zm; col = col.map((ch, i) => lerp(ch, S[i], k));
+      if (micaA) { const gm = 0.25 + 0.75 * Math.pow(hash2(x, y, seed + 91), 2), wA = vnoise(uu * 2.6 + 0.7, ww * 2.6 + 5.1, seed + 93), j = (y * T + x) * 4; // grano de mica dentro de la veta
+        for (const [im, wv] of [[micaA, wA], [micaB, 1 - wA]]) { im.data[j] = Mc[0]; im.data[j + 1] = Mc[1]; im.data[j + 2] = Mc[2]; im.data[j + 3] = 255 * clamp(k * gm * wv * 1.6); } }
+      if (T3 && v.turbulencia > 0.02) { const k3 = clamp(v.turbulencia * smooth(0.5, 0.85, fbm(uu * sc * 0.7 + 21.3, ww * sc * 0.7 + 11.9, seed + 13)) * v.cantidad * 1.2) * zm; col = col.map((ch, i) => lerp(ch, T3[i], k3)); } } // mezcla con el 3.er tono
+    const i = (y * T + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  const p = st.particulas, flakes = [];
+  if (p.cantidad > 0.01) {
+    const r = rng(seed * 7 + 3), f = p.forma, Pc = hexToRgb(st.colores.terciario);
+    const n = Math.round(p.cantidad * lerp(170, 22, f)), R = lerp(lerp(0.45, 1.4, p.tamano), lerp(1.8, 8, p.tamano), f);
+    const fo = p.foil || 0, frac = mk ? Math.max(0.12, mk.reduce((a, b) => a + b, 0) / (T * T)) : 1, nTot = Math.round(n * lerp(1, 0.22, fo) / frac); g.globalAlpha = 1; // con núcleo: la misma densidad, toda adentro
+    for (let k = 0; k < nTot; k++) {
+      const x = r() * T, y = r() * T; if (mk && mk[Math.min(T - 1, y | 0) * T + Math.min(T - 1, x | 0)] < 0.5) continue; const rr = R * (0.6 + r() * 0.8), lv = (r() - 0.5) * 0.5 * (1 - f);
+      if (fo > 0.02 && r() < 0.35 + 0.65 * fo) { // Foil: lámina arrugada, angulosa, con facetas de distinta luz
+        const rf = rr * lerp(1.3, 3.2, fo) * (0.6 + p.tamano * 0.7), kk = 5 + Math.floor(r() * 3), giro = r() * 6.283, pts = [];
+        for (let i = 0; i < kk; i++) { const a = giro + i / kk * 6.283 + (r() - .5) * .6, rad = rf * (0.55 + r() * 0.75); pts.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad]); }
+        const facetas = []; for (let i = 0; i < kk; i++) { const a = pts[i], b = pts[(i + 1) % kk], tono = (r() - .5) * .7; g.fillStyle = rgbToHex(Pc.map(ch => ch + (tono > 0 ? (255 - ch) * tono : ch * tono)));
+          g.globalAlpha = 0.88 * (1 - cb.translucidez * 0.35); g.beginPath(); g.moveTo(x, y); g.lineTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.closePath(); g.fill(); g.globalAlpha = 1; facetas.push({ tri: [[x, y], a, b], fase: r() * 6.283 }); }
+        g.strokeStyle = rgbToHex(Pc.map(ch => ch * 0.55)); g.lineWidth = 0.5; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.stroke();
+        flakes.push({ foil: facetas }); continue; }
+      g.fillStyle = rgbToHex(Pc.map(ch => ch + (lv > 0 ? (255 - ch) * lv : ch * lv))); blob(g, x, y, rr, f, r);
+      const sat = Math.round(f * f * 4 * r()); for (let s = 0; s < sat; s++) { const a = r() * 6.283, dd = rr * (1.3 + r() * 1.6); blob(g, x + Math.cos(a) * dd, y + Math.sin(a) * dd, rr * (0.15 + r() * 0.3), f * 0.5, r); }
+      if (f < 0.6) flakes.push({ x, y, rr, fase: r() * 6.283 });
+    }
+  }
+  let mica = null; if (micaA) mica = [micaA, micaB].map(im => { const m = document.createElement("canvas"); m.width = m.height = T; m.getContext("2d").putImageData(im, 0, 0); return m; });
+  let nucC = null; if (mk) { // el núcleo es una masa opaca de purpurina: se copia aparte (con sus partículas) para dibujarlo sin que lo oscurezca el fondo de la resina
+    nucC = document.createElement("canvas"); nucC.width = nucC.height = T; const ng = nucC.getContext("2d"), mi = ng.createImageData(T, T);
+    for (let q = 0; q < T * T; q++) mi.data[q * 4 + 3] = 255 * mk[q]; ng.putImageData(mi, 0, 0); ng.globalCompositeOperation = "source-in"; ng.drawImage(c, 0, 0); }
+  return { c, flakes, mica, nucC };
+}
+
+// ---------- Geometría (igual que el Taller) ----------
+const W = 560, H = 320, norm = v => { const m = Math.hypot(...v); return v.map(x => x / m); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function d20(cx, cy, r) {
+  const hx = i => [cx + r * Math.cos((-90 + 60 * i) * Math.PI / 180), cy + r * Math.sin((-90 + 60 * i) * Math.PI / 180)], tr = a => [cx + r * .52 * Math.cos(a * Math.PI / 180), cy + r * .52 * Math.sin(a * Math.PI / 180)];
+  const Hh = [0, 1, 2, 3, 4, 5].map(hx), Tt = [tr(-90), tr(30), tr(150)], nums = [20, 8, 14, 2, 12, 18, 6, 16, 4, 10];
+  const tris = [[Tt[0], Tt[1], Tt[2]], [Tt[0], Tt[1], Hh[1]], [Tt[1], Tt[2], Hh[3]], [Tt[2], Tt[0], Hh[5]], [Tt[0], Hh[0], Hh[1]], [Tt[0], Hh[5], Hh[0]], [Tt[1], Hh[1], Hh[2]], [Tt[1], Hh[2], Hh[3]], [Tt[2], Hh[3], Hh[4]], [Tt[2], Hh[4], Hh[5]]];
+  return tris.map((p, i) => { const c = [(p[0][0] + p[1][0] + p[2][0]) / 3, (p[0][1] + p[1][1] + p[2][1]) / 3], ex = (c[0] - cx) / r, ey = (c[1] - cy) / r;
+    const a = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), b = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), d = Math.hypot(p[0][0] - p[2][0], p[0][1] - p[2][1]);
+    const area = Math.abs((p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1])) / 2, k = 2 * area / (a + b + d) / 100;
+    // La textura tiene que llegar a las tres puntas: en los triángulos finos de afuera, 210 no alcanzaba y la punta quedaba sin pintar (03/12).
+    const lejos = Math.max(...p.map(q => Math.hypot(q[0] - c[0], q[1] - c[1]))), ext = Math.max(210, Math.ceil(lejos / k * 1.06));
+    return { pts: p, c, n: norm([ex * 1.5, ey * 1.5, 1]), bx: [k, 0], by: [0, k], num: nums[i], alto: -(c[1] - cy) / r, idx: i, ext }; });
+}
+function d6(cx, cy, s) {
+  const A = [cx, cy - s], B = [cx + .866 * s, cy - s / 2], C = [cx, cy], D = [cx - .866 * s, cy - s / 2], E = [cx, cy + s], F = [cx - .866 * s, cy + s / 2], G = [cx + .866 * s, cy + s / 2];
+  const h = v => [v[0] / 200, v[1] / 200], cara = (pts, n, bx, by, num, alto, idx) => ({ pts, c: [pts.reduce((x, p) => x + p[0], 0) / 4, pts.reduce((y, p) => y + p[1], 0) / 4], n: norm(n), bx, by, num, alto, idx, ext: 100 });
+  return [cara([A, B, C, D], [0, -0.85, 0.55], h([B[0] - A[0], B[1] - A[1]]), h([D[0] - A[0], D[1] - A[1]]), 6, .7, 0),
+    cara([D, C, E, F], [-0.75, 0.3, 0.55], h([C[0] - D[0], C[1] - D[1]]), h([F[0] - D[0], F[1] - D[1]]), 2, -.3, 1),
+    cara([C, B, G, E], [0.75, 0.3, 0.55], h([B[0] - C[0], B[1] - C[1]]), h([E[0] - C[0], E[1] - C[1]]), 3, -.3, 2)];
+}
+
+// ---------- Dibujo ----------
+const lienzo = $("lienzo"), ctx = lienzo.getContext("2d"); let dpr = 1;
+const ajustar = () => { dpr = Math.min(3, window.devicePixelRatio || 1); lienzo.width = W * dpr; lienzo.height = H * dpr; };
+const camino = pts => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); };
+const fuente = px => TIPOS.find(t => t[0] === st.numeros.tipografia)[2].replace("VAR", px);
+// Transformaciones afines de la cara canónica (triángulo equilátero o cuadrado) a la cara en pantalla: una por cada giro posible, sin espejar.
+function afinesCara(c, canons) {
+  const P = c.pts, n = P.length, cands = [];
+  for (const canon of canons) for (let r = 0; r < n; r++) for (const dir of [1, -1]) {
+    const idx = [0, 1, 2].map(k => ((r + dir * k) % n + n) % n), [p0, p1, p2] = idx.map(i => P[i]), [q0, q1, q2] = canon;
+    const ux = q1[0] - q0[0], uy = q1[1] - q0[1], vx = q2[0] - q0[0], vy = q2[1] - q0[1], dq = ux * vy - uy * vx;
+    const sx = p1[0] - p0[0], sy = p1[1] - p0[1], tx = p2[0] - p0[0], ty2 = p2[1] - p0[1];
+    const a = (sx * vy - tx * uy) / dq, cc = (tx * ux - sx * vx) / dq, b = (sy * vy - ty2 * uy) / dq, d = (ty2 * ux - sy * vx) / dq;
+    const e = p0[0] - a * q0[0] - cc * q0[1], f = p0[1] - b * q0[0] - d * q0[1];
+    if (a * d - b * cc > 0) cands.push([a, b, cc, d, e, f]);
+  }
+  return cands;
+}
+// Silueta real de la cifra (con la raya del 6 y el 9 y el trazo), en unidades de la cara canónica a tamaño de fuente 100 y centrada como se dibuja:
+// por cada fila de píxeles, el punto de tinta de más a la izquierda y el de más a la derecha (la cara es convexa, con eso alcanza).
+const cacheTinta = {}, conRaya = n => (n === 6 || n === 9) && st.numeros.tipografia !== "ROMANA"; // VI y IX no se confunden: sin raya
+// Raya del 6 y el 9: fina y sutil, debajo de la cifra y del ancho de la cifra; no entra en el cálculo de tamaño.
+function rayaNumero(w100, des100, px) { const k = px / 100, h = Math.max(0.8, 3.4 * k), w = Math.min(44, w100 * 0.62) * k; return [-w / 2, (6 + des100 + 8) * k - h / 2, w, h]; }
+function tintaNumero(txt, raya) {
+  const tz = st.numeros.trazo ?? 0.5, k = 100 / 92, dT = (tz - 0.5) * 2 * (tz < 0.5 ? 3 : 5) * k, hR = Math.max(1.5 * k, 7 * k + 2 * dT);
+  ctx.save(); ctx.font = fuente(100); ctx.textBaseline = "middle"; const m = ctx.measureText(txt); ctx.restore();
+  const key = [st.numeros.tipografia, tz, txt, raya, m.width.toFixed(2)].join("|"); if (cacheTinta[key]) return cacheTinta[key];
+  const S = 2, Wl = Math.ceil(m.width + 120), Hl = 260, oc = document.createElement("canvas"); oc.width = Wl * S; oc.height = Hl * S;
+  const g = oc.getContext("2d"); g.setTransform(S, 0, 0, S, Wl * S / 2, Hl * S / 2); g.font = fuente(100); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = g.strokeStyle = "#000";
+  g.translate(0, -(6 + ((m.actualBoundingBoxDescent || 32) - (m.actualBoundingBoxAscent || 40)) / 2)); g.fillText(txt, 0, 6 * k);
+  if (dT > 0.05) { g.lineWidth = 2 * dT; g.lineJoin = "round"; g.strokeText(txt, 0, 6 * k); }
+  if (raya) g.fillRect(...rayaNumero(m.width, m.actualBoundingBoxDescent || 32, 100));
+  const px = g.getImageData(0, 0, oc.width, oc.height).data, pts = [];
+  for (let y = 0; y < oc.height; y++) { let l = -1, r = -1; for (let x = 0; x < oc.width; x++) if (px[(y * oc.width + x) * 4 + 3] > 60) { if (l < 0) l = x; r = x; }
+    if (l >= 0) { const Y = (y + 0.5) / S - Hl / 2; pts.push([l / S - Wl / 2, Y], [(r + 1) / S - Wl / 2, Y]); } }
+  return (cacheTinta[key] = pts.length ? pts : [[-30, -40], [30, 40]]);
+}
+// Escala máxima con la que los puntos entran en el polígono convexo dejando el margen (de cualquier sentido de giro).
+function escalaQueEntra(pts, poli, marg) {
+  let s = 8; if (poli.reduce((a, p, i) => { const q = poli[(i + 1) % poli.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) < 0) poli = poli.slice().reverse();
+  poli.forEach((p, i) => { const q = poli[(i + 1) % poli.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / L, ny = (q[0] - p[0]) / L, c0 = -(nx * p[0] + ny * p[1]);
+    pts.forEach(([x, y]) => { const v = nx * x + ny * y; if (v < 0) s = Math.min(s, (c0 - marg) / -v); }); });
+  return Math.max(0, s);
+}
+// SkinV2 numeros.tamano y numeros.margen: un solo tamaño para todos los números del dado. Se mide la silueta real de cada número posible
+// (con la raya del 6 y el 9 y el grosor de trazo) en la cara canónica con su margen, en el giro donde mejor entra, y manda el que menos entra.
+function tamanoNumeros(clave) {
+  const canons = clave === "d20" ? [[[0, -200], [173.2, 100], [-173.2, 100]], [[0, 200], [-173.2, -100], [173.2, -100]]] : [[[-100, -100], [100, -100], [100, 100], [-100, 100]]]; // triángulo con punta arriba y abajo
+  const tN = st.numeros.tamano ?? 0.18, marg = lerp(3, 45, st.numeros.margen ?? 0.2) + 11 * (st.numeros.contornoGrosor ?? (st.numeros.contorno ? 0.5 : 0)); let sMin = 8; // el borde también tiene que entrar
+  for (let n = 1; n <= (clave === "d20" ? 20 : 6); n++) { const pts = tintaNumero(st.numeros.tipografia === "ROMANA" ? romano(n) : String(n), false); // la raya del 6/9 no cuenta para el tamaño (decisión de Lucas)
+    sMin = Math.min(sMin, Math.max(...canons.map(canon => escalaQueEntra(pts, canon, marg))));
+    if (clave === "d6") { const ys = pts.map(q => q[1]), alto = Math.max(...ys) - Math.min(...ys); sMin = Math.min(sMin, 124 / alto); } } // en el d6 la cifra llega como mucho al 62 % del lado, como en un dado real (sin la raya en la cuenta) // cada número puede apoyarse en el giro de la cara donde mejor entra (el 6 con la raya hacia una arista, no hacia una punta)
+  const factor = tN <= 0.18 ? lerp(0.42, 0.58, tN / 0.18) : lerp(0.58, 1, (tN - 0.18) / 0.82), px = sMin * 100 * factor;
+  (window.__numPx = window.__numPx || {})[clave] = px;
+  const apoyos = canons; // decisión de Lucas (28/11): el número siempre alineado con los bordes de la cara, nunca en diagonal
+  // Tolerancia al estiramiento y al sesgo [estiramiento, sesgo, peso]: el d6 está dibujado como un cubo isométrico de verdad, así que su afín es la
+  // perspectiva real y se tolera entera; el d20 es un dibujo plano (sus caras no salen de proyectar un icosaedro) y se le castiga más.
+  const tol = clave === "d20" ? [1.3, 0.15, 1.5] : [1.75, 0.5, 1];
+  return { canons: apoyos, tN, marg, px, tol, soloAfin: clave === "d6" }; // el d6 es un cubo isométrico real: el número se apoya plano en la cara, con su perspectiva
+}
+// Cómo se apoya el número en la cara. La afín pura deja el número en la perspectiva de la cara: en las caras del d6 es la vista isométrica de un
+// cubo real (trazos verticales y base inclinada, estiramiento 1,73 y sesgo 0,5), pero en las caras angostas del d20 llega a estirar 2,3 veces y a
+// torcer el número 40°. Para cada giro posible se mezcla la afín con la similitud más cercana (mismo giro y misma área, sin sesgo ni estiramiento)
+// y se elige la combinación más natural: el eje de la cifra lo más vertical posible, con castigo al estiramiento y al sesgo que pasan la tolerancia
+// del dado (en el d6, la del cubo isométrico: sus caras laterales quedan igual), y siempre con toda la silueta adentro de la cara y con el margen. Si la mezcla no entra a tamaño completo puede
+// achicarse hasta un 12 % (es el escorzo de esa cara), con castigo para que solo lo haga cuando gana mucho en naturalidad.
+function apoyoNumero(c, num, txt, raya) {
+  const pts = tintaNumero(txt, false).map(([x, y]) => [x * num.px / 100, y * num.px / 100]); // la raya tampoco achica la cara del 6/9
+  let mejor = null, resp = null;
+  for (const A of afinesCara(c, num.canons)) {
+    const [a, b, cc, d, e, f] = A, det = a * d - b * cc, phi = Math.atan2(b - cc, a + d), sc = Math.sqrt(det), S = [sc * Math.cos(phi), sc * Math.sin(phi), -sc * Math.sin(phi), sc * Math.cos(phi)];
+    for (let i = 0; i <= (num.soloAfin ? 0 : 10); i++) { const k = i / 10;
+      const M0 = [lerp(a, S[0], k), lerp(b, S[1], k), lerp(cc, S[2], k), lerp(d, S[3], k)], D0 = M0[0] * M0[3] - M0[1] * M0[2];
+      const inv = ([x, y]) => { const X = x - e, Y = y - f; return [(M0[3] * X - M0[2] * Y) / D0, (-M0[1] * X + M0[0] * Y) / D0]; };
+      if (!resp) resp = [...M0, e, f]; // respaldo si nada entra (no debería pasar: el tamaño se midió en la cara canónica)
+      const sigma = Math.min(1, escalaQueEntra(pts, c.pts.map(inv), num.marg - 0.5)); if (sigma < 0.88) continue;
+      const M = [M0[0] * sigma, M0[1] * sigma, M0[2] * sigma, M0[3] * sigma, e, f];
+      const T = M0[0] ** 2 + M0[1] ** 2 + M0[2] ** 2 + M0[3] ** 2, r = Math.sqrt(Math.max(0, T * T - 4 * D0 * D0)), rho = Math.sqrt((T + r) / Math.max(1e-9, T - r));
+      const ang = Math.acos(clamp(M0[3] / Math.hypot(M0[2], M0[3]), -1, 1)), sesgo = Math.abs(M0[0] * M0[2] + M0[1] * M0[3]) / (Math.hypot(M0[0], M0[1]) * Math.hypot(M0[2], M0[3]));
+      const costo = ang + num.tol[2] * (Math.max(0, Math.log(rho / num.tol[0])) + Math.max(0, sesgo - num.tol[1])) + 1.5 * (1 - sigma) + 0.02 * k;
+      if (!mejor || costo < mejor.costo - 1e-6) mejor = { M, costo, k, sigma };
+    }
+  }
+  apoyoNumero.ultimo = mejor; // para revisar desde la consola: mezcla k y achique sigma elegidos
+  return mejor ? mejor.M : resp;
+}
+function dibujarDado(caras, clave) {
+  const num = tamanoNumeros(clave);
+  const th = ui.luz * Math.PI / 180, L = norm([0.65 * Math.cos(th), 0.65 * Math.sin(th), 0.8]), cb = st.cuerpo, col = st.colores;
+  const esm = cb.esmerilado || 0, arista0 = col.aristas ?? mix(col.cuerpo, "#000000", 0.45), arista = ui.especial ? "#FF1744" : esm > 0.01 ? mix(arista0, mix(col.cuerpo, "#FFFFFF", 0.55), esm * 0.6) : arista0;
+  const todos = caras.flatMap(c => c.pts), centro = [todos.reduce((a, p) => a + p[0], 0) / todos.length, todos.reduce((a, p) => a + p[1], 0) / todos.length], radio = Math.max(...todos.map(p => Math.hypot(p[0] - centro[0], p[1] - centro[1])));
+  if (cb.translucidez > 0.02) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const sil = caras.flatMap(c => c.pts);
+    const cx = sil.reduce((a, p) => a + p[0], 0) / sil.length, cy = sil.reduce((a, p) => a + p[1], 0) / sil.length;
+    caras.forEach(c => { camino(c.pts); ctx.fillStyle = mix("#000000", col.cuerpo, .28); ctx.fill(); });
+    ctx.strokeStyle = mix(col.cuerpo, "#FFFFFF", .35); ctx.globalAlpha = .4 * cb.translucidez; ctx.lineWidth = 1.2;
+    caras.forEach(c => { camino(c.pts.map(p => [2 * cx - p[0], 2 * cy - p[1]])); ctx.stroke(); }); ctx.restore(); }
+  caras.forEach(c => {
+    const dif = Math.max(0, dot(c.n, L)), luz = 0.32 + 0.68 * dif, dn = dot(c.n, L);
+    const spec = Math.max(0, dot(norm([2 * dn * c.n[0] - L[0], 2 * dn * c.n[1] - L[1], 2 * dn * c.n[2] - L[2]]), [0, 0, 1]));
+    const key = clave + c.idx; if (!tex[key]) tex[key] = texCara(c.idx + (clave === "d6" ? 20 : 0), c.alto, c, centro, radio);
+    const { c: img, flakes, mica, nucC } = tex[key];
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); camino(c.pts); ctx.clip();
+    ctx.setTransform(dpr * c.bx[0], dpr * c.bx[1], dpr * c.by[0], dpr * c.by[1], dpr * c.c[0], dpr * c.c[1]);
+    ctx.globalAlpha = 1 - cb.translucidez * 0.42; if (esm > 0.01) ctx.filter = `blur(${(esm * 1.4).toFixed(2)}px)`; ctx.drawImage(img, -c.ext, -c.ext, 2 * c.ext, 2 * c.ext); if (nucC) { ctx.globalAlpha = 1; ctx.drawImage(nucC, -c.ext, -c.ext, 2 * c.ext, 2 * c.ext); } ctx.filter = "none"; ctx.globalAlpha = 1;
+    const sombra = (1 - luz) * (1 - cb.brillo * 0.65) + cb.metal * 0.3 * (1 - dif);
+    ctx.fillStyle = `rgba(0,0,0,${clamp(sombra * 0.85)})`; ctx.fillRect(-c.ext * 1.25, -c.ext * 1.25, c.ext * 2.5, c.ext * 2.5);
+    if (esm > 0.01) { ctx.fillStyle = `rgba(255,255,255,${esm * (0.08 + 0.16 * dif)})`; ctx.fillRect(-c.ext * 1.25, -c.ext * 1.25, c.ext * 2.5, c.ext * 2.5); } // esmerilado: velo lechoso que difunde la luz
+    if (mica) { const ph = c.idx * 1.7 + (clave === "d6" ? 0.9 : 0); mica.forEach((m, i) => { const b = 0.5 + 0.5 * Math.cos(th * 2 - ph + i * 2.4); ctx.globalAlpha = clamp(st.vetas.nacar * (0.15 + 0.85 * b * b)); ctx.drawImage(m, -c.ext, -c.ext, 2 * c.ext, 2 * c.ext); }); ctx.globalAlpha = 1; } // mica nacarada: brilla sin sombra, según la luz
+    const luzB = (0.1 * Math.pow(spec, 24) + cb.translucidez * 0.6 * Math.pow(spec, 6)) * (1 - esm * 0.9) + cb.metal * 0.85 * Math.pow(spec, 12);
+    if (luzB > 0.01) { ctx.fillStyle = `rgba(255,255,255,${Math.min(0.9, luzB)})`; ctx.fillRect(-c.ext * 1.25, -c.ext * 1.25, c.ext * 2.5, c.ext * 2.5); }
+    if (cb.metal > 0.05) { const g = ctx.createLinearGradient(-c.ext, -c.ext, c.ext, c.ext); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.5, `rgba(255,255,255,${cb.metal * (.1 + .3 * Math.pow(spec, 4))})`); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(-c.ext * 1.25, -c.ext * 1.25, c.ext * 2.5, c.ext * 2.5); }
+    if (st.particulas.foil > 0.02) { const m = c.ext * 2 / T, brF = hexToRgb(mix(col.terciario, "#FFFFFF", 0.45)).join(","); flakes.forEach(f => { if (!f.foil) return; f.foil.forEach(fa => { const b = 0.5 + 0.5 * Math.cos(th * 2 - fa.fase + c.idx * 0.7), a = st.particulas.foil * 0.85 * Math.pow(b, 6); if (a < 0.03) return;
+      ctx.fillStyle = `rgba(${brF},${a})`; ctx.beginPath(); fa.tri.forEach((q, i) => { const X = q[0] * m - c.ext, Y = q[1] * m - c.ext; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.fill(); }); }); }
+    if (st.particulas.destello > 0.01) flakes.forEach(f => { if (f.foil) return; const b = 0.5 + 0.5 * Math.sin(f.fase + th * 3 + c.idx), a = st.particulas.destello * b * b * b; if (a < 0.04) return;
+      ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(f.x / T * 2 * c.ext - c.ext, f.y / T * 2 * c.ext - c.ext, f.rr / T * 2 * c.ext * 1.1, 0, 7); ctx.fill(); });
+    ctx.restore();
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); camino(c.pts); ctx.lineJoin = "round";
+    if (cb.brillo > 0.3 && !ui.especial) { ctx.shadowColor = col.secundario; ctx.shadowBlur = 12 * cb.brillo; ctx.strokeStyle = mix(arista, col.secundario, cb.brillo); } else ctx.strokeStyle = arista;
+    ctx.lineWidth = ui.especial ? 2.6 : 1.8; ctx.stroke(); ctx.restore();
+    const fondo = cb.bicolor && (c.idx + (clave === "d6" ? 20 : 0)) % 2 === 1 ? col.secundario : col.cuerpo;
+    const txt = st.numeros.tipografia === "ROMANA" ? romano(c.num) : String(c.num);
+    const tin = col.tintaMax && c.num === (clave === "d20" ? 20 : 6) ? col.tintaMax : col.tinta, nm = st.numeros.metal || 0;
+    const t0 = !st.numeros.forzarLegible || contraste(tin, fondo) >= 4.5 ? tin : legible(fondo);
+    const gC = st.numeros.contornoGrosor ?? (st.numeros.contorno ? 0.5 : 0), contorno = gC > 0.01 ? (col.contorno || legible(t0)) : null; // borde solo si se pide (sin borde automático); color propio o blanco/negro según la tinta
+    const M = apoyoNumero(c, num, txt, conRaya(c.num)); ctx.save(); ctx.setTransform(dpr * M[0], dpr * M[1], dpr * M[2], dpr * M[3], dpr * M[4], dpr * M[5]);
+    // Mismo tamaño en todas las caras (calculado una vez por dado en la cara canónica) y número centrado en el centro de la cara.
+    const raya = conRaya(c.num), px = num.px, kpx = px / 92, f6 = clamp((num.tN - 0.18) / 0.82);
+    ctx.font = fuente(100); ctx.textBaseline = "middle"; const mm = ctx.measureText(txt), w100 = mm.width;
+    ctx.translate(0, -(6 + ((mm.actualBoundingBoxDescent || 32) - (mm.actualBoundingBoxAscent || 40)) / 2) * px / 100); // centro de la cifra sobre el centro de la cara
+    ctx.font = fuente(px);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; if (cb.brillo > 0.3) { ctx.shadowColor = col.secundario; ctx.shadowBlur = 24 * cb.brillo; }
+    // SkinV2 numeros.trazo (0,5 = trazo de la tipografía): por encima engorda la cifra (trazo del mismo color alrededor), por debajo la adelgaza (se le come el borde en un lienzo aparte).
+    const dT = ((st.numeros.trazo ?? 0.5) - 0.5) * 2 * (st.numeros.trazo < 0.5 ? 3 : 5) * kpx, ty = 6 * kpx, rR = rayaNumero(w100, mm.actualBoundingBoxDescent || 32, px);
+    // A tamaño grande el contorno automático se afina (hasta la mitad a tamaño 1): un número grande ya se lee y en las fotos la pintura no lleva borde grueso.
+    if (contorno) { const lw = gC * 22 * kpx + Math.max(0, 2 * dT); if (lw > 0.3) { ctx.lineWidth = lw; ctx.strokeStyle = contorno; ctx.lineJoin = "round"; ctx.strokeText(txt, 0, ty); if (raya) ctx.strokeRect(...rR); } }
+    const rel = cb.brillo > 0.3 ? t0 : mix(mix("#000000", t0, .7), t0, luz);
+    const pintura = g2 => { if (nm <= 0.01) return rel; const gx = Math.cos(th) * 55 * kpx, gy = Math.sin(th) * 55 * kpx, g = g2.createLinearGradient(gx, gy, -gx, -gy); // tinta metálica: reflejo del lado de la luz y sombra en el surco
+      g.addColorStop(0, mix(rel, "#FFFFFF", nm * 0.7)); g.addColorStop(0.4, rel); g.addColorStop(0.72, mix(rel, "#000000", nm * 0.4)); g.addColorStop(1, mix(rel, "#FFFFFF", nm * 0.25)); return g; };
+    if (dT < -0.05) { // trazo fino: la cifra se dibuja en un lienzo aparte y se le come el borde con destination-out
+      const esc = Math.hypot(M[0], M[1]) * dpr * 2, wL = w100 * px / 100 + 30 * kpx, hL = 160 * kpx, oc = document.createElement("canvas");
+      oc.width = Math.max(1, Math.ceil(wL * esc)); oc.height = Math.max(1, Math.ceil(hL * esc)); const og = oc.getContext("2d");
+      og.setTransform(esc, 0, 0, esc, wL / 2 * esc, hL / 2 * esc); og.font = ctx.font; og.textAlign = "center"; og.textBaseline = "middle"; og.fillStyle = pintura(og);
+      og.fillText(txt, 0, ty); og.globalCompositeOperation = "destination-out"; og.lineWidth = -2 * dT; og.lineJoin = "round"; og.strokeText(txt, 0, ty); og.globalCompositeOperation = "source-over";
+      if (raya) og.fillRect(...rR);
+      ctx.drawImage(oc, -wL / 2, -hL / 2, wL, hL);
+    } else {
+      ctx.fillStyle = pintura(ctx); ctx.fillText(txt, 0, ty);
+      if (dT > 0.05) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 2 * dT; ctx.lineJoin = "round"; ctx.strokeText(txt, 0, ty); }
+      if (raya) ctx.fillRect(...rR);
+    }
+    ctx.restore();
+  });
+}
+let pend = false;
+function dibujar() { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false;
+  const f = JSON.stringify([st.colores, st.cuerpo, st.vetas, st.particulas, st.semilla]);
+  if (f !== firmaTex) { tex = {}; firmaTex = f; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, lienzo.width, lienzo.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  [[175, 285, 110], [415, 285, 95]].forEach(([x, y, r]) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${.45 - .2 * st.cuerpo.translucidez})`); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r, r * .28, 0, 0, 7); ctx.fill(); });
+  dibujarDado(d20(175, 150, 118), "d20"); dibujarDado(d6(415, 160, 92), "d6"); }); }
+
+// ---------- Hoy: lo más parecido con el código actual ----------
+function hoy() {
+  const s = st, c = s.colores, p = s.particulas, v = s.vetas, cb = s.cuerpo; let estilo = "SOLIDO", c2 = null;
+  if (p.cantidad > 0.25 && p.forma < 0.4) { estilo = "PURPURINA"; c2 = c.terciario; }
+  else if (v.cantidad > 0.3) { estilo = "MARMOL"; c2 = c.secundario; }
+  else if (cb.translucidez > 0.45) estilo = "GEMA";
+  else if (cb.metal > 0.5) estilo = "METALICO";
+  else if (cb.brillo > 0.5) { estilo = "BRILLO_NOCTURNO"; c2 = c.secundario; }
+  else if (cb.bicolor) { estilo = "BICOLOR"; c2 = c.secundario; }
+  else if (cb.degradado > 0.35) { estilo = "DEGRADADO"; c2 = c.secundario; }
+  const usa = { PURPURINA: "particulas", MARMOL: "vetas", GEMA: "translucidez", METALICO: "metal", BRILLO_NOCTURNO: "brillo", BICOLOR: "bicolor", DEGRADADO: "degradado" }[estilo];
+  const rasgos = [["particulas", p.cantidad > 0.2, p.forma >= 0.4 ? "salpicaduras (splatter)" : "purpurina"], ["vetas", v.cantidad > 0.2, v.turbulencia > 0.6 ? "nebulosa" : "vetas"], ["translucidez", cb.translucidez > 0.2, "translucidez"], ["metal", cb.metal > 0.2, "metal"], ["brillo", cb.brillo > 0.2, "brillo nocturno"], ["bicolor", cb.bicolor, "caras alternadas"], ["degradado", cb.degradado > 0.2, "degradado"], ["tono3", !!c.tono3 && cb.degradado > 0.2, "3.er tono del degradado"], ["radial", cb.degradadoModo === "radial" && cb.degradado > 0.2, "degradado radial"], ["foil", (p.foil || 0) > 0.2 && p.cantidad > 0.05, "foil metálico"],
+    ["capas", cb.degradadoModo === "capas" && cb.degradado > 0.2, "capas de colada"], ["nitidez", (cb.nitidez || 0) > 0.2 && cb.degradado > 0.2, "franjas nítidas"], ["esmerilado", (cb.esmerilado || 0) > 0.2, "acabado esmerilado"], ["arcoiris", (cb.arcoiris || 0) > 0.15, "resina arcoíris"],
+    ["remolino", (v.remolino || 0) > 0.2 && v.cantidad > 0.2, "remolinos (humo)"], ["metalNum", (s.numeros.metal || 0) > 0.2, "números metálicos"], ["numGrandes", (s.numeros.tamano ?? 0.18) > 0.3, "números grandes"], ["tintaMax", !!c.tintaMax, "color propio del número máximo"], ["trazo", Math.abs((s.numeros.trazo ?? 0.5) - 0.5) > 0.15, "grosor de trazo propio"], ["nucleo", (p.nucleo || 0) > 0.1 && p.cantidad > 0.05, "núcleo de purpurina"], ["nacar", (v.nacar || 0) > 0.1 && v.cantidad > 0.1, "mica nacarada en las vetas"], ["zona", (v.zona || 0) > 0.15 && v.cantidad > 0.1, "vetas juntas en una zona"]];
+  const pierde = rasgos.filter(([k, on]) => on && k !== usa).map(r => r[2]);
+  const L = h => "0xFF" + h.replace("#", "") + "L", partes = [`"${slug(s.nombre)}"`, `"${s.nombre.replace(/"/g, "'")}"`, `EstiloSkin.${estilo}`, L(c.cuerpo), L(c.tinta)];
+  if (c2) partes.push(`color2 = ${L(c2)}`); if (c.aristas) partes.push(`borde = ${L(c.aristas)}`); if (s.numeros.tipografia !== "CLASICA") partes.push(`tipografia = Tipografia.${s.numeros.tipografia}`);
+  return { linea: `e(${partes.join(", ")})`, pierde, estilo };
+}
+const slug = t => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "mi_dado";
+const ficha = () => ({ formato: "dadodice.skin/2", ...structuredClone(st) });
+
+// ---------- Interfaz ----------
+const esc = t => String(t).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+function chip(texto, on, fn) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = texto; b.addEventListener("click", fn); return b; }
+const colorDe = k => k === "aristas" ? (st.colores.aristas ?? mix(st.colores.cuerpo, "#000000", 0.45)) : k === "tono3" ? (st.colores.tono3 ?? mix(st.colores.secundario, "#FFFFFF", 0.35)) : k === "tintaMax" ? (st.colores.tintaMax ?? st.colores.tinta) : k === "contorno" ? (st.colores.contorno ?? legible(st.colores.tinta)) : st.colores[k];
+function ponerColor(hex) { st.colores[ui.tab] = hex; todo(); }
+ESPECTROS.forEach(([cont, p, iz, de]) => { const d = document.createElement("div"); d.className = "esp";
+  d.innerHTML = `<div class="ends"><span>${iz}</span><b data-v="${p}"></b><span>${de}</span></div><input type="range" min="0" max="100" data-p="${p}" aria-label="${iz} a ${de}">`;
+  d.querySelector("input").addEventListener("input", e => { set(p, e.target.value / 100); sync(); dibujar(); }); $(cont).append(d); });
+function sync() {
+  document.querySelectorAll("[data-p]").forEach(i => { i.value = Math.round(get(i.dataset.p) * 100); });
+  document.querySelectorAll("[data-v]").forEach(b => { b.textContent = Math.round(get(b.dataset.v) * 100) + " %"; });
+  $("tabs").replaceChildren(...COLS.map(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.className = "tab"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", ui.tab === k ? "true" : "false");
+    const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = colorDe(k); const l = document.createElement("span"); l.textContent = t; b.append(sw, l); b.addEventListener("click", () => { ui.tab = k; todo(); }); return b; }));
+  const c = colorDe(ui.tab); $("picker").value = c.toLowerCase(); $("hex").textContent = c; $("tabNota").textContent = COLS.find(x => x[0] === ui.tab)[2];
+  $("autoArWrap").hidden = ui.tab !== "aristas"; $("autoAr").checked = st.colores.aristas === null;
+  $("autoBnWrap").hidden = ui.tab !== "contorno"; $("autoBn").checked = !st.colores.contorno;
+  $("tono3Wrap").hidden = ui.tab !== "tono3"; $("usaTono3").checked = st.colores.tono3 != null;
+  $("tmaxWrap").hidden = ui.tab !== "tintaMax"; $("usaTmax").checked = st.colores.tintaMax != null;
+  $("clasicos").replaceChildren(...CLASICOS.map(([n, hex]) => { const b = document.createElement("button"); b.type = "button"; b.className = "muestra"; b.style.background = hex; b.title = n; b.setAttribute("aria-label", n); b.setAttribute("aria-pressed", c === hex ? "true" : "false"); b.addEventListener("click", () => ponerColor(hex)); return b; }));
+  $("tipos").replaceChildren(...TIPOS.map(([id, t, f]) => { const b = chip(t, st.numeros.tipografia === id, () => { st.numeros.tipografia = id; todo(); }); b.style.fontFamily = f.replace(/^(italic )?700 VARpx /, ""); if (f.startsWith("italic")) b.style.fontStyle = "italic"; return b; }));
+  $("bicolor").checked = st.cuerpo.bicolor; $("forzar").checked = !!st.numeros.forzarLegible;
+  $("modoDeg").replaceChildren(...[["vertical", "Degradado vertical"], ["radial", "Degradado radial (centro → esquinas)"], ["capas", "Capas de colada (franjas)"]].map(([m, t]) => chip(t, (st.cuerpo.degradadoModo || "vertical") === m, () => { st.cuerpo.degradadoModo = m; if (st.cuerpo.degradado < 0.3) st.cuerpo.degradado = 0.75; todo(); }))); if (document.activeElement !== $("nombre")) $("nombre").value = st.nombre;
+  const h = hoy(), cont = contraste(st.colores.tinta, st.colores.cuerpo);
+  $("kotlin").textContent = h.linea; $("json").textContent = JSON.stringify(ficha(), null, 2);
+  $("perdida").innerHTML = h.pierde.length ? `<span class="mal">Con el código de hoy se pierde: ${h.pierde.join(", ")}.</span>` : `<span class="ok">Entra completo con el código de hoy.</span>`;
+  const capas = [st.vetas.cantidad > 0.2, st.particulas.cantidad > 0.2, st.cuerpo.translucidez > 0.2, st.cuerpo.metal > 0.2, st.cuerpo.brillo > 0.2, st.cuerpo.degradado > 0.2].filter(Boolean).length;
+  $("ficha").innerHTML = [["Hoy entra como", h.estilo.replace("_", " ").toLowerCase()], ["Capas activas", capas + (capas > 1 ? " · combinación nueva" : "")],
+    ["Números", cont >= 4.5 ? `<span class="ok">${cont.toFixed(1)}:1 · se lee bien</span>` : `<span class="mal">${cont.toFixed(1)}:1 · ${st.numeros.forzarLegible ? "pasa a " + (legible(st.colores.cuerpo) === "#000000" ? "negro" : "blanco") : "la app hoy lo cambiaría a " + (legible(st.colores.cuerpo) === "#000000" ? "negro" : "blanco")}</span>`],
+    ["Semilla", st.semilla]].map(([k, v]) => `<div class="dato"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+  pintarBiblio();
+}
+function todo() { sync(); dibujar(); }
+$("picker").addEventListener("input", e => ponerColor(e.target.value.toUpperCase()));
+$("usaTono3").addEventListener("change", e => { st.colores.tono3 = e.target.checked ? colorDe("tono3") : null; if (e.target.checked && st.cuerpo.degradado < 0.3) st.cuerpo.degradado = 0.7; todo(); });
+$("usaTmax").addEventListener("change", e => { st.colores.tintaMax = e.target.checked ? (st.colores.tintaMax ?? "#C62828") : null; todo(); });
+$("autoBn").addEventListener("change", e => { st.colores.contorno = e.target.checked ? null : colorDe("contorno"); todo(); });
+$("autoAr").addEventListener("change", e => { st.colores.aristas = e.target.checked ? null : colorDe("aristas"); todo(); });
+$("bicolor").addEventListener("change", e => { st.cuerpo.bicolor = e.target.checked; todo(); });
+$("forzar").addEventListener("change", e => { st.numeros.forzarLegible = e.target.checked; todo(); });
+$("nombre").addEventListener("input", e => { st.nombre = e.target.value || "Mi dado"; sync(); });
+$("semilla").addEventListener("click", () => { st.semilla = Math.floor(Math.random() * 99999); todo(); });
+$("luz").addEventListener("input", e => { ui.luz = +e.target.value; $("luzV").textContent = ui.luz + "°"; dibujar(); });
+$("especial").addEventListener("change", e => { ui.especial = e.target.checked; dibujar(); });
+let anim = null; $("auto").addEventListener("change", e => { if (e.target.checked) { const paso = () => { ui.luz = (ui.luz + 1.2) % 360; $("luz").value = Math.round(ui.luz); $("luzV").textContent = Math.round(ui.luz) + "°"; dibujar(); anim = requestAnimationFrame(paso); }; anim = requestAnimationFrame(paso); } else cancelAnimationFrame(anim); });
+let refSel = -1;
+function pintarRefs() { $("refs").replaceChildren(...REFERENCIAS.map((r, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "ref"; b.setAttribute("aria-pressed", i === refSel ? "true" : "false");
+  if (r.foto) { const im = document.createElement("img"); im.src = r.foto; im.alt = "Foto de referencia: " + r.n; im.loading = "lazy"; b.append(im); } else { const d = document.createElement("div"); d.className = "sinfoto"; d.textContent = "Sin foto"; b.append(d); }
+  const t = document.createElement("span"), bb = document.createElement("b"); bb.textContent = r.n; t.append(bb, document.createTextNode(r.nota)); b.append(t);
+  b.addEventListener("click", () => { refSel = i; window.__lab.cargar(r.ficha); pintarRefs(); }); return b; })); }
+$("presets").replaceChildren(...PRESETS.map(p => chip(p.nombre, false, () => { st = structuredClone(p); todo(); })));
+$("azar").addEventListener("click", () => { const h = Math.random() * 360, r = Math.random; st = base(); st.nombre = "Al azar"; st.semilla = Math.floor(r() * 99999);
+  st.colores = { cuerpo: fromHsl(h, .3 + r() * .6, .1 + r() * .7), secundario: fromHsl(h + 30 + r() * 120, .5 + r() * .5, .3 + r() * .5), terciario: fromHsl(h + 180 + r() * 60, .6 + r() * .4, .5 + r() * .4), tinta: "#FFFFFF", tintaMax: null, aristas: null };
+  st.colores.tinta = legible(st.colores.cuerpo);
+  Object.assign(st.vetas, { cantidad: r() < .5 ? 0 : r(), turbulencia: r(), escala: r() }); Object.assign(st.particulas, { cantidad: r() < .4 ? 0 : r(), forma: r(), tamano: r(), destello: r() });
+  Object.assign(st.cuerpo, { translucidez: r() < .7 ? 0 : r() * .8, metal: r() < .75 ? 0 : r(), degradado: r() < .6 ? 0 : r(), brillo: r() < .8 ? 0 : r() }); todo(); });
+async function copiar(t) { try { await navigator.clipboard.writeText(t); $("copiado").textContent = "Copiado."; } catch { $("copiado").textContent = "No se pudo copiar: seleccioná el texto a mano."; } }
+$("copiarJson").addEventListener("click", () => copiar($("json").textContent));
+$("copiarKt").addEventListener("click", () => copiar($("kotlin").textContent));
+$("cargar").addEventListener("click", () => { try { const o = JSON.parse($("importar").value); if (o.formato !== "dadodice.skin/2") throw 0; st = normal(o); $("importNota").textContent = "Ficha cargada."; todo(); }
+  catch { $("importNota").textContent = "Eso no es una ficha dadodice.skin/2 válida."; } });
+
+// ---------- Biblioteca (este navegador) ----------
+const CLAVE = "dadodice-laboratorio";
+const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { return null; } };
+function pintarBiblio() { const b = leer(); if (b === null) { $("biblioNota").textContent = "Este navegador no deja guardar: usá Copiar ficha."; return; }
+  $("biblio").replaceChildren(...b.map((f, i) => { const c = chip(f.nombre, false, () => { st = normal(f); todo(); }); const x = document.createElement("span"); x.className = "x"; x.textContent = "×"; x.title = "Borrar";
+    x.addEventListener("click", e => { e.stopPropagation(); b.splice(i, 1); try { localStorage.setItem(CLAVE, JSON.stringify(b)); } catch {} pintarBiblio(); }); c.append(x); return c; }));
+  $("biblioNota").textContent = b.length ? "Tocá un dado para cargarlo; × lo borra." : "Todavía no guardaste ninguno."; }
+$("guardar").addEventListener("click", () => { const b = leer(); if (b === null) return; const f = ficha(), i = b.findIndex(x => x.nombre === f.nombre); i >= 0 ? b[i] = f : b.push(f);
+  try { localStorage.setItem(CLAVE, JSON.stringify(b)); } catch {} pintarBiblio(); });
+
+// ---------- Foto: detectar dados, zoom, mover el círculo ----------
+let foto = null, sel = null, bgCol = null, dados = [], dadoSel = -1, gotero = false, basePx = null; const fc = $("foto"), fg = fc.getContext("2d");
+const vista = { z: 1, ox: 0, oy: 0 };
+const radioSel = () => $("area").value / 100 * Math.min(fc.width, fc.height);
+const esFondo = (r, g, b) => { if (!bgCol) return false; const d = Math.max(Math.abs(r - bgCol[0]), Math.abs(g - bgCol[1]), Math.abs(b - bgCol[2]));
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0, lb = bgCol[0] + bgCol[1] + bgCol[2];
+  return d < 38 || (sat < 0.12 && (r + g + b) > 0.5 * lb && (r + g + b) < lb + 30); };
+function limitar() { vista.z = clamp(vista.z, 1, 8); const w = fc.width / vista.z, h = fc.height / vista.z; vista.ox = clamp(vista.ox, 0, fc.width - w); vista.oy = clamp(vista.oy, 0, fc.height - h); }
+function pintarFoto() { if (!foto) return; limitar(); const z = vista.z;
+  fg.setTransform(1, 0, 0, 1, 0, 0); fg.fillStyle = "#0b0e13"; fg.fillRect(0, 0, fc.width, fc.height);
+  fg.setTransform(z, 0, 0, z, -vista.ox * z, -vista.oy * z); fg.imageSmoothingQuality = "high"; fg.drawImage(foto, 0, 0, fc.width, fc.height);
+  dados.forEach((d, i) => { const act = i === dadoSel; fg.lineWidth = (act ? 2 : 1.5) / z; fg.strokeStyle = act ? "rgba(226,180,90,.0)" : "rgba(255,255,255,.75)"; fg.setLineDash([4 / z, 4 / z]);
+    fg.strokeRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0); fg.setLineDash([]);
+    const t = 18 / z; fg.fillStyle = act ? "#e2b45a" : "rgba(18,22,29,.85)"; fg.beginPath(); fg.arc(d.x0 + t * .6, d.y0 + t * .6, t * .6, 0, 7); fg.fill();
+    fg.fillStyle = act ? "#1a1206" : "#fff"; fg.font = `700 ${t * .7}px Inter, sans-serif`; fg.textAlign = "center"; fg.textBaseline = "middle"; fg.fillText(i + 1, d.x0 + t * .6, d.y0 + t * .62); });
+  if (sel) { fg.lineWidth = 3 / z; fg.strokeStyle = "#e2b45a"; fg.setLineDash([8 / z, 6 / z]); fg.beginPath(); fg.arc(sel[0], sel[1], radioSel(), 0, 7); fg.stroke(); fg.setLineDash([]); }
+  fg.setTransform(1, 0, 0, 1, 0, 0); }
+function detectarDados() {
+  const D = 220, k = D / Math.max(fc.width, fc.height), w = Math.round(fc.width * k), h = Math.round(fc.height * k), oc = document.createElement("canvas"); oc.width = w; oc.height = h;
+  const og = oc.getContext("2d", { willReadFrequently: true }); og.drawImage(foto, 0, 0, w, h); const d = og.getImageData(0, 0, w, h).data;
+  const borde = []; for (let x = 0; x < w; x++) for (const y of [0, 1, h - 2, h - 1]) borde.push(y * w + x); for (let y = 0; y < h; y++) for (const x of [0, 1, w - 2, w - 1]) borde.push(y * w + x);
+  bgCol = [0, 1, 2].map(c => { const v = borde.map(i => d[i * 4 + c]).sort((a, b) => a - b); return v[v.length >> 1]; });
+  let m = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) m[i] = esFondo(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) ? 0 : 1;
+  const morf = (src, dil) => { const o = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = dil ? 0 : 1;
+    for (let dy = -2; dy <= 2 && v === (dil ? 0 : 1); dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; const q = xx < 0 || yy < 0 || xx >= w || yy >= h ? 0 : src[yy * w + xx]; if (dil && q) { v = 1; break; } if (!dil && !q) { v = 0; break; } } o[y * w + x] = v; } return o; };
+  m = morf(morf(m, true), false); m = morf(morf(m, false), true);
+  const fuera = new Uint8Array(w * h), cola = []; borde.forEach(i => { if (!m[i] && !fuera[i]) { fuera[i] = 1; cola.push(i); } });
+  while (cola.length) { const i = cola.pop(), x = i % w, y = (i / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy * w + xx; if (!m[j] && !fuera[j]) { fuera[j] = 1; cola.push(j); } } }
+  // Dados que se tocan: la distancia al fondo marca los "cuellos" entre ellos; se siembra un dado por cada núcleo y se crece hasta llenar.
+  const dist = new Float32Array(w * h); for (let i = 0; i < w * h; i++) dist[i] = fuera[i] ? 0 : 1e9;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!dist[i]) continue; let v = dist[i];
+    if (x > 0) v = Math.min(v, dist[i - 1] + 1); if (y > 0) v = Math.min(v, dist[i - w] + 1); if (x > 0 && y > 0) v = Math.min(v, dist[i - w - 1] + 1.41); if (x < w - 1 && y > 0) v = Math.min(v, dist[i - w + 1] + 1.41); dist[i] = x === 0 || y === 0 ? 1 : v; }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const i = y * w + x; if (!dist[i]) continue; let v = dist[i];
+    if (x < w - 1) v = Math.min(v, dist[i + 1] + 1); if (y < h - 1) v = Math.min(v, dist[i + w] + 1); if (x < w - 1 && y < h - 1) v = Math.min(v, dist[i + w + 1] + 1.41); if (x > 0 && y < h - 1) v = Math.min(v, dist[i + w - 1] + 1.41); dist[i] = x === w - 1 || y === h - 1 ? 1 : v; }
+  const grupo = new Int32Array(w * h); let ng = 0;
+  for (let i = 0; i < w * h; i++) if (!fuera[i] && !grupo[i]) { ng++; const q = [i], miembros = []; grupo[i] = ng; let mx = 0;
+    while (q.length) { const j = q.pop(); miembros.push(j); mx = Math.max(mx, dist[j]); const x = j % w, y = (j / w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const jj = yy * w + xx; if (!fuera[jj] && !grupo[jj]) { grupo[jj] = ng; q.push(jj); } } }
+    const semilla = new Int32Array(w * h), umbral = mx * 0.55; let ns = 0, base0 = ng;
+    miembros.forEach(j => { if (dist[j] >= umbral && !semilla[j]) { ns++; const q2 = [j]; semilla[j] = ns; while (q2.length) { const a = q2.pop(), x = a % w, y = (a / w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const b2 = yy * w + xx; if (grupo[b2] === base0 && dist[b2] >= umbral && !semilla[b2]) { semilla[b2] = ns; q2.push(b2); } } } } });
+    if (ns > 1) { const cola2 = miembros.filter(j => semilla[j]); miembros.forEach(j => { if (!semilla[j]) grupo[j] = -1; else grupo[j] = ng + semilla[j] - 1; });
+      for (let c = 0; c < cola2.length; c++) { const a = cola2[c], x = a % w, y = (a / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const b2 = yy * w + xx; if (grupo[b2] === -1) { grupo[b2] = grupo[a]; cola2.push(b2); } } }
+      ng += ns - 1; } }
+  const res = [], acc = new Map();
+  for (let i = 0; i < w * h; i++) { const g = grupo[i]; if (g <= 0) continue; const x = i % w, y = (i / w) | 0; let a = acc.get(g); if (!a) { a = { n: 0, sx: 0, sy: 0, x0: w, x1: 0, y0: h, y1: 0 }; acc.set(g, a); }
+    a.n++; a.sx += x; a.sy += y; a.x0 = Math.min(a.x0, x); a.x1 = Math.max(a.x1, x); a.y0 = Math.min(a.y0, y); a.y1 = Math.max(a.y1, y); }
+  acc.forEach(a => { if (a.n > 0.004 * w * h && a.n < 0.7 * w * h) res.push({ x0: a.x0 / k, x1: (a.x1 + 1) / k, y0: a.y0 / k, y1: (a.y1 + 1) / k, cx: a.sx / a.n / k, cy: a.sy / a.n / k, n: a.n }); });
+  const lab = new Int32Array(w * h);
+  if (false) for (let i = 0; i < w * h; i++) if (!fuera[i] && !lab[i]) { const q = [i]; lab[i] = 1; let n = 0, sx = 0, sy = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
+    while (q.length) { const j = q.pop(), x = j % w, y = (j / w) | 0; n++; sx += x; sy += y; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const jj = yy * w + xx; if (!fuera[jj] && !lab[jj]) { lab[jj] = 1; q.push(jj); } } }
+    if (n > 0.004 * w * h && n < 0.7 * w * h) res.push({ x0: x0 / k, x1: (x1 + 1) / k, y0: y0 / k, y1: (y1 + 1) / k, cx: sx / n / k, cy: sy / n / k, n }); }
+  res.sort((a, b) => Math.abs(a.cy - b.cy) > Math.min(fc.width, fc.height) * 0.12 ? a.cy - b.cy : a.cx - b.cx); return res; }
+function elegirDado(i) { const d = dados[i]; dadoSel = i; sel = [(d.x0 + d.x1) / 2, (d.y0 + d.y1) / 2];
+  const r = Math.max(d.x1 - d.x0, d.y1 - d.y0) / 2 * 0.92; $("area").value = clamp(Math.round(r / Math.min(fc.width, fc.height) * 100), 2, 48); $("areaV").textContent = $("area").value + " %";
+  pintarDados(); pintarFoto(); analizar(); }
+function pintarDados() { $("dados").replaceChildren(...dados.map((d, i) => chip("Dado " + (i + 1), i === dadoSel, () => elegirDado(i))));
+  $("dadosNota").textContent = (dados.length > 1 ? `Encontré ${dados.length} dados. ` : dados.length ? "Encontré un dado. " : "No pude separar los dados del fondo: ubicá el círculo a mano. ") + "Tocá un dado para encerrarlo; arrastrá el círculo para moverlo, arrastrá afuera para desplazar la foto y pellizcá o usá + / − para el zoom."; }
+$("archivo").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { const im = new Image(); im.onload = () => { foto = im; const k = Math.min(1, 900 / Math.max(im.width, im.height)); fc.width = Math.round(im.width * k); fc.height = Math.round(im.height * k);
+    { const bc = document.createElement("canvas"); bc.width = fc.width; bc.height = fc.height; const bg2 = bc.getContext("2d", { willReadFrequently: true }); bg2.drawImage(im, 0, 0, fc.width, fc.height); basePx = bg2.getImageData(0, 0, fc.width, fc.height); }
+    fc.hidden = false; $("zoom").hidden = false; $("fotoVacio").hidden = true; Object.assign(vista, { z: 1, ox: 0, oy: 0 }); dados = detectarDados(); dadoSel = -1;
+    if (dados.length) { const mayor = dados.reduce((a, d, i) => d.n > dados[a].n ? i : a, 0); elegirDado(mayor); } else { sel = [fc.width / 2, fc.height / 2]; pintarDados(); pintarFoto(); analizar(); } };
+    im.src = rd.result; }; rd.readAsDataURL(f); });
+// Gestos: tocar = elegir, arrastrar el círculo = moverlo, arrastrar afuera = desplazar, dos dedos o rueda = zoom.
+const punteros = new Map(); let gesto = null;
+const aFoto = e => { const b = fc.getBoundingClientRect(), sx = (e.clientX - b.left) / b.width * fc.width, sy = (e.clientY - b.top) / b.height * fc.height; return [vista.ox + sx / vista.z, vista.oy + sy / vista.z, sx, sy]; };
+function zoomEn(f, sx, sy) { const [px, py] = [vista.ox + sx / vista.z, vista.oy + sy / vista.z]; vista.z = clamp(vista.z * f, 1, 8); vista.ox = px - sx / vista.z; vista.oy = py - sy / vista.z; pintarFoto(); }
+fc.addEventListener("pointerdown", e => { if (!foto) return; fc.setPointerCapture(e.pointerId); punteros.set(e.pointerId, [e.clientX, e.clientY]);
+  if (punteros.size === 2) { const [a, b] = [...punteros.values()]; gesto = { tipo: "pinza", d: Math.hypot(a[0] - b[0], a[1] - b[1]) }; return; }
+  const [x, y] = aFoto(e); gesto = { tipo: sel && Math.hypot(x - sel[0], y - sel[1]) < radioSel() ? "mover" : "pan", x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, movio: false }; });
+fc.addEventListener("pointermove", e => { if (!punteros.has(e.pointerId) || !gesto) return; punteros.set(e.pointerId, [e.clientX, e.clientY]); const b = fc.getBoundingClientRect(), k = fc.width / b.width;
+  if (gesto.tipo === "pinza" && punteros.size === 2) { const [p, q] = [...punteros.values()], dd = Math.hypot(p[0] - q[0], p[1] - q[1]); zoomEn(dd / gesto.d, ((p[0] + q[0]) / 2 - b.left) * k, ((p[1] + q[1]) / 2 - b.top) * k); gesto.d = dd; return; }
+  const dx = (e.clientX - gesto.lx) * k / vista.z, dy = (e.clientY - gesto.ly) * k / vista.z; gesto.lx = e.clientX; gesto.ly = e.clientY;
+  if (Math.hypot(e.clientX - gesto.x0, e.clientY - gesto.y0) > 6) gesto.movio = true; if (!gesto.movio) return;
+  if (gesto.tipo === "mover") { sel = [sel[0] + dx, sel[1] + dy]; dadoSel = -1; } else { vista.ox -= dx; vista.oy -= dy; } pintarFoto(); });
+function soltar(e) { if (!punteros.has(e.pointerId)) return; punteros.delete(e.pointerId); if (!gesto) return; const g = gesto;
+  if (g.tipo === "pinza") { if (!punteros.size) gesto = null; return; } gesto = null;
+  if (g.tipo === "mover" && g.movio) { pintarDados(); analizar(); return; }
+  if (!g.movio && gotero) { const [x, y] = aFoto(e), a = [0, 0, 0]; let n = 0;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = Math.round(x) + dx, yy = Math.round(y) + dy; if (xx < 0 || yy < 0 || xx >= fc.width || yy >= fc.height) continue; const k = (yy * fc.width + xx) * 4; a[0] += basePx.data[k]; a[1] += basePx.data[k + 1]; a[2] += basePx.data[k + 2]; n++; }
+    gotero = false; $("gotero").setAttribute("aria-pressed", "false"); if (n) { ponerColor(rgbToHex(a.map(v => v / n))); $("dadosNota").textContent = `Color tomado para "${COLS.find(c => c[0] === ui.tab)[1]}". Elegí otra pestaña en Colores y volvé a usar el Gotero para otro.`; } return; }
+  if (!g.movio) { const [x, y] = aFoto(e), i = dados.findIndex(d => x >= d.x0 && x <= d.x1 && y >= d.y0 && y <= d.y1);
+    if (i >= 0 && i !== dadoSel) elegirDado(i); else { sel = [x, y]; dadoSel = -1; pintarDados(); pintarFoto(); analizar(); } } }
+fc.addEventListener("pointerup", soltar); fc.addEventListener("pointercancel", e => { punteros.delete(e.pointerId); gesto = null; });
+fc.addEventListener("wheel", e => { if (!foto) return; e.preventDefault(); const [, , sx, sy] = aFoto(e); zoomEn(e.deltaY < 0 ? 1.15 : 1 / 1.15, sx, sy); }, { passive: false });
+$("zMas").addEventListener("click", () => zoomEn(1.4, fc.width / 2, fc.height / 2));
+$("zMenos").addEventListener("click", () => zoomEn(1 / 1.4, fc.width / 2, fc.height / 2));
+$("zTodo").addEventListener("click", () => { Object.assign(vista, { z: 1, ox: 0, oy: 0 }); pintarFoto(); });
+$("gotero").addEventListener("click", () => { gotero = !gotero; $("gotero").setAttribute("aria-pressed", gotero ? "true" : "false"); $("dadosNota").textContent = gotero ? `Gotero: tocá la foto para tomar el color de "${COLS.find(c => c[0] === ui.tab)[1]}" (se cambia en la pestaña de Colores). Conviene hacer zoom antes.` : ""; });
+$("area").addEventListener("input", e => { $("areaV").textContent = e.target.value + " %"; pintarFoto(); });
+$("area").addEventListener("change", () => { if (foto) analizar(); });
+function kmeans(px, k) { const s = [...px].sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2])); let c = Array.from({ length: k }, (_, i) => s[Math.floor((i + .5) / k * s.length)].slice());
+  let asig = new Int16Array(px.length);
+  for (let it = 0; it < 10; it++) { const sum = c.map(() => [0, 0, 0, 0]);
+    px.forEach((p, i) => { let m = 1e9, j = 0; c.forEach((q, h) => { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (d < m) { m = d; j = h; } }); asig[i] = j; const t = sum[j]; t[0] += p[0]; t[1] += p[1]; t[2] += p[2]; t[3]++; });
+    c = c.map((q, h) => sum[h][3] ? [sum[h][0] / sum[h][3], sum[h][1] / sum[h][3], sum[h][2] / sum[h][3]] : q); }
+  const n = c.map(() => 0); asig.forEach(j => n[j]++); return { c: c.map((q, h) => ({ hex: rgbToHex(q), n: n[h] / px.length, h })), asig }; }
+function blurG(g, N, r) { const tmp = new Float32Array(N * N), out = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < N) { s += g[y * N + xx]; n++; } } tmp[y * N + x] = s / n; }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < N) { s += tmp[yy * N + x]; n++; } } out[y * N + x] = s / n; } return out; }
+function analizar() {
+  const N = 128, E = N / 96, oc = document.createElement("canvas"); oc.width = oc.height = N; const og = oc.getContext("2d", { willReadFrequently: true });
+  const r = radioSel(), s = foto.width / fc.width;
+  og.drawImage(foto, (sel[0] - r) * s, (sel[1] - r) * s, 2 * r * s, 2 * r * s, 0, 0, N, N);
+  const d = og.getImageData(0, 0, N, N).data, dentro = new Uint8Array(N * N), px = [], idx = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x - N / 2 + .5) ** 2 + (y - N / 2 + .5) ** 2 <= (N / 2) ** 2) { const i = y * N + x; if (esFondo(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])) continue; dentro[i] = 1; px.push([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]); idx.push(i); }
+  if (px.length < 200) { $("informe").innerHTML = "<div><span>Zona</span><span>Casi todo es fondo: acercá el círculo al dado.</span></div>"; return; }
+  const km = kmeans(px, 7), asig = km.asig;
+  // Se unen los grupos casi iguales (la purpurina o el splatter no deben partirse en dos colores).
+  let grupos = km.c.map(c => ({ rgb: hexToRgb(c.hex), n: c.n, de: [c.h] }));
+  for (let unido = true; unido;) { unido = false;
+    for (let i = 0; i < grupos.length && !unido; i++) for (let j = i + 1; j < grupos.length && !unido; j++) { const A = grupos[i], B = grupos[j];
+      if (Math.hypot(...A.rgb.map((v, t) => v - B.rgb[t])) < 58) { const n = A.n + B.n; grupos[i] = { rgb: A.rgb.map((v, t) => (v * A.n + B.rgb[t] * B.n) / (n || 1)), n, de: A.de.concat(B.de) }; grupos.splice(j, 1); unido = true; } } }
+  const mapa = []; grupos.forEach((g, h) => g.de.forEach(o => { mapa[o] = h; })); for (let i = 0; i < asig.length; i++) asig[i] = mapa[asig[i]];
+  const cl = grupos.map((g, h) => ({ hex: rgbToHex(g.rgb), n: g.n, h }));
+  // Fondo: un color que vive sobre todo en el borde del círculo (la mesa detrás del dado) se ignora.
+  const radio = cl.map(() => [0, 0]); idx.forEach((i, k) => { const x = i % N - N / 2 + .5, y = ((i / N) | 0) - N / 2 + .5; radio[asig[k]][0] += Math.hypot(x, y) / (N / 2); radio[asig[k]][1]++; });
+  cl.forEach((c, h) => { c.fondo = radio[h][1] > 0 && radio[h][0] / radio[h][1] > 0.72 && c.n < 0.45; });
+  idx.forEach((i, k) => { if (cl[asig[k]].fondo) dentro[i] = 0; });
+  const orden = cl.filter(c => !c.fondo).sort((a, b) => b.n - a.n);
+  // Si el grupo más grande es casi negro (sombra dentro de una resina) y hay otro grande con color, el cuerpo es ese.
+  const satDe = h0 => { const [r1, g1, b1] = hexToRgb(h0); const mx = Math.max(r1, g1, b1), mn = Math.min(r1, g1, b1); return mx ? (mx - mn) / mx : 0; };
+  const conColor = orden.find(c => c.n > orden[0].n * 0.6 && satDe(c.hex) > 0.3 && lumi(c.hex) > 0.03);
+  const cuerpo = lumi(orden[0].hex) < 0.02 && conColor ? conColor : orden[0];
+  const Lg = new Float32Array(N * N).fill(lumi(cuerpo.hex) ** (1 / 2.2)), kDe = new Int32Array(N * N).fill(-1);
+  idx.forEach((i, k) => { if (dentro[i]) { Lg[i] = (0.299 * px[k][0] + 0.587 * px[k][1] + 0.114 * px[k][2]) / 255; kDe[i] = k; } });
+  const b4 = blurG(Lg, N, 5), b12 = blurG(Lg, N, 14), mask = new Uint8Array(N * N);
+  let nIn = 0;
+  for (let i = 0; i < N * N; i++) if (dentro[i]) { nIn++; if (Math.abs(Lg[i] - b4[i]) > 0.1) mask[i] = 1; }
+  const lab = new Int32Array(N * N), comps = [];
+  for (let i = 0; i < N * N; i++) if (mask[i] && !lab[i]) { const q = [i]; lab[i] = comps.length + 1; let n = 0, per = 0, rr = 0, gg = 0, bb = 0, br = 0, x0 = N, x1 = 0, y0 = N, y1 = 0; const votos = [0, 0, 0, 0, 0, 0, 0];
+    while (q.length) { const j = q.pop(), x = j % N, y = (j / N) | 0; n++; const k = j * 4; rr += d[k]; gg += d[k + 1]; bb += d[k + 2]; if (Lg[j] > b4[j]) br++; if (kDe[j] >= 0) votos[asig[kDe[j]]]++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= N || yy >= N) { per++; continue; } const jj = yy * N + xx; if (!mask[jj]) { per++; continue; } if (!lab[jj]) { lab[jj] = comps.length + 1; q.push(jj); } } }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, asp = Math.max(w, h) / Math.min(w, h), largo = Math.max(w, h) / N, lleno = n / (w * h);
+    comps.push({ n, per, col: [rr / n, gg / n, bb / n], brillo: br / n, asp, dom: (() => { const v = votos.map((x, h) => h === cuerpo.h ? 0 : x), m = Math.max(...v); return m >= n * 0.2 ? v.indexOf(m) : cuerpo.h; })(), grande: n > 12 * E * E && (asp > 2.8 || largo > 0.3), lleno }); }
+  // La tinta es el color de alto contraste que aparece en pocas piezas (los números); si aparece en muchas motas, son partículas.
+  const dRgb = (a, b) => Math.hypot(...hexToRgb(a).map((v, i) => v - hexToRgb(b)[i]));
+  // Candidatos a tinta: bien distintos del cuerpo; primero los más claros (dorado, blanco, plata son lo habitual), después los oscuros.
+  const cand = orden.slice(1).filter(x => x.n >= 0.012 && (contraste(x.hex, cuerpo.hex) >= 2.2 || dRgb(x.hex, cuerpo.hex) > 100))
+    .sort((a, b) => ((lumi(b.hex) > lumi(cuerpo.hex)) - (lumi(a.hex) > lumi(cuerpo.hex))) || dRgb(b.hex, cuerpo.hex) - dRgb(a.hex, cuerpo.hex));
+  // Piezas de un color (sin la máscara): los números son pocos trazos; la purpurina o el splatter, muchas motas.
+  const piezasDe = h => { const en = new Uint8Array(N * N), vis = new Uint8Array(N * N), out = []; idx.forEach((i, k) => { if (dentro[i] && asig[k] === h) en[i] = 1; });
+    for (let i = 0; i < N * N; i++) if (en[i] && !vis[i]) { const q = [i]; vis[i] = 1; let n = 0, x0 = N, x1 = 0, y0 = N, y1 = 0;
+      while (q.length) { const j = q.pop(), x = j % N, y = (j / N) | 0; n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= N || yy >= N) continue; const jj = yy * N + xx; if (en[jj] && !vis[jj]) { vis[jj] = 1; q.push(jj); } } }
+      if (n >= 4 * E * E) out.push({ n, lleno: n / ((x1 - x0 + 1) * (y1 - y0 + 1)) }); } return out; };
+  let tinta = cand.find(c => { const p2 = piezasDe(c.h); const gr = p2.filter(o => o.n >= 25 * E * E).map(o => o.lleno).sort((x, y) => x - y); return p2.length > 0 && p2.length <= 14 && gr.length > 0 && gr[(gr.length - 1) >> 1] <= 0.6; }) || null;
+  // Sin tinta clara de trazos: si hay un dorado (lo más común en dados de resina), se toma ese.
+  if (!tinta) { const oro = orden.find(c => { const h0 = hexToRgb(c.hex), mx = Math.max(...h0), mn = Math.min(...h0); if (!mx) return false; const sa = (mx - mn) / mx;
+    const hh = mx === h0[0] ? ((h0[1] - h0[2]) / (mx - mn || 1)) * 60 : mx === h0[1] ? ((h0[2] - h0[0]) / (mx - mn || 1) + 2) * 60 : ((h0[0] - h0[1]) / (mx - mn || 1) + 4) * 60;
+    return c.n >= 0.01 && sa > 0.42 && mx > 150 && ((hh + 360) % 360) > 28 && ((hh + 360) % 360) < 62; }); if (oro) tinta = oro; }
+  const resto = orden.slice(1).filter(x => x !== tinta);
+  // Halo: color intermedio entre el cuerpo y la tinta (el borde suavizado de los números), no es partícula.
+  const halo = h => { if (!tinta) return false; const A = hexToRgb(cuerpo.hex), B = hexToRgb(tinta.hex), Pp = hexToRgb(cl[h].hex), AB = B.map((v, t) => v - A[t]), L2 = AB.reduce((a, v) => a + v * v, 0) || 1;
+    const t = clamp(Pp.reduce((a, v, i) => a + (v - A[i]) * AB[i], 0) / L2); return t > 0.05 && t < 0.95 && Math.hypot(...Pp.map((v, i) => v - (A[i] + AB[i] * t))) < 30; };
+  const vetasC = comps.filter(c => c.grande && (!tinta || c.dom !== tinta.h)), parts = comps.filter(c => !c.grande && (!tinta || c.dom !== tinta.h) && !halo(c.dom));
+  // Nubes y metal se miden sin números, partículas ni vetas (se tapan con el tono del cuerpo).
+  const L0 = lumi(cuerpo.hex) ** (1 / 2.2), Lg2 = Lg.slice(); for (let i = 0; i < N * N; i++) if (mask[i]) Lg2[i] = L0;
+  const c4 = blurG(Lg2, N, 5), c12 = blurG(Lg2, N, 14); let mf = 0; for (let i = 0; i < N * N; i++) if (dentro[i]) mf += Math.abs(c4[i] - c12[i]); mf /= nIn;
+  const alto = comps.filter(o => o.n > 20 * E * E && (!tinta || o.dom !== tinta.h) && o.brillo > .8 && (0.299 * o.col[0] + 0.587 * o.col[1] + 0.114 * o.col[2]) > 215).reduce((a, o) => a + o.n, 0);
+  const pPx = parts.reduce((a, c) => a + c.n, 0), vPx = vetasC.reduce((a, c) => a + c.n, 0), medio = parts.length ? pPx / parts.length / (E * E) : 0;
+  const irr = parts.filter(c => c.n >= 6 * E * E).reduce((a, c, _, arr) => a + (c.per * c.per) / (4 * Math.PI * c.n) / arr.length, 0) || 1;
+  const cantP = clamp(pPx / nIn * 5), puerta = clamp((Math.sqrt(medio) - 2) / 2), forma = clamp(0.6 * clamp((Math.sqrt(medio) - 2) / 4) + 0.4 * puerta * clamp((irr - 1.3) / 2.2));
+  const dest = parts.length ? clamp(parts.filter(c => c.brillo > .6).length / parts.length * 1.2) * (1 - forma * 0.5) : 0;
+  const cantV = clamp(vPx / nIn * 2.5 + (mf - 0.03) * 8), turb = clamp(mf * 8 / (mf * 8 + vPx / nIn * 20 + 1e-3));
+  const mitad = (desde, hasta) => { const a = [0, 0, 0]; let n = 0; idx.forEach((i, k) => { const y = (i / N) | 0; if (y >= desde && y < hasta && asig[k] === cuerpo.h) { a[0] += px[k][0]; a[1] += px[k][1]; a[2] += px[k][2]; n++; } }); return n ? a.map(v => v / n) : null; };
+  const arriba = mitad(0, N / 3), abajo = mitad(2 * N / 3, N), dg = arriba && abajo ? Math.hypot(...arriba.map((v, i) => v - abajo[i])) / 255 : 0;
+  const votoP = cl.map(() => 0); parts.forEach(o => { if (o.dom !== cuerpo.h) votoP[o.dom] += o.n; });
+  const domP = votoP.indexOf(Math.max(...votoP));
+  const colP = parts.length && votoP[domP] > 0 ? cl[domP].hex : parts.length ? rgbToHex(parts.reduce((a, c) => a.map((v, i) => v + c.col[i] * c.n), [0, 0, 0]).map(v => v / pPx)) : (resto[1] || resto[0] || cuerpo).hex;
+  const sat = (() => { const [r1, g1, b1] = hexToRgb(cuerpo.hex); const mx = Math.max(r1, g1, b1), mn = Math.min(r1, g1, b1); return mx ? (mx - mn) / mx : 0; })();
+  const metal = clamp((alto / nIn - 0.01) * 12) * (sat < 0.35 ? 0.7 : 0.3);
+  st = base(); st.nombre = "Desde foto"; st.semilla = Math.floor(Math.random() * 99999);
+  st.colores = { cuerpo: cuerpo.hex, secundario: (resto[0] || cuerpo).hex, terciario: colP, tinta: tinta ? tinta.hex : legible(cuerpo.hex), tintaMax: null, aristas: null, tono3: null };
+  if (dg > 0.12 && cantV < 0.3) { st.cuerpo.degradado = clamp((dg - 0.08) * 3); st.colores.secundario = rgbToHex(abajo); st.colores.cuerpo = rgbToHex(arriba); }
+  Object.assign(st.vetas, { cantidad: cantV < 0.12 ? 0 : cantV, turbulencia: turb }); Object.assign(st.particulas, { cantidad: cantP < 0.06 ? 0 : cantP, forma, tamano: clamp((Math.sqrt(medio) - 1.5) / 5), destello: dest });
+  st.cuerpo.metal = metal;
+  // Resina de varios tonos: dos o más grupos grandes de tonos distintos → degradado entre los dos principales, y suele ser translúcida.
+  const hue = h0 => { const [r1, g1, b1] = hexToRgb(h0).map(v => v / 255), mx = Math.max(r1, g1, b1), mn = Math.min(r1, g1, b1); if (mx - mn < 0.08) return null; const dd = mx - mn; let hh = mx === r1 ? (g1 - b1) / dd : mx === g1 ? (b1 - r1) / dd + 2 : (r1 - g1) / dd + 4; return ((hh * 60) + 360) % 360; };
+  const esOro = c => { const h0 = hue(c.hex); return h0 !== null && h0 > 25 && h0 < 65 && satDe(c.hex) > 0.4; };
+  const tonos = orden.filter(c => c !== tinta && c.n > 0.05 && hue(c.hex) !== null && satDe(c.hex) > 0.18 && !esOro(c) && !(tinta && dRgb(c.hex, tinta.hex) < 90));
+  const sepH = (a, b) => { const d3 = Math.abs(hue(a.hex) - hue(b.hex)); return Math.min(d3, 360 - d3); };
+  // La luz de la foto apaga la resina: se le devuelve algo de saturación al tono elegido.
+  const vivo = h0 => { const [r1, g1, b1] = hexToRgb(h0).map(v => v / 255), mx = Math.max(r1, g1, b1), mn = Math.min(r1, g1, b1), l = (mx + mn) / 2, dd = mx - mn;
+    const sa = dd ? dd / (1 - Math.abs(2 * l - 1)) : 0; return fromHsl(hue(h0) ?? 0, clamp(sa * 1.35 + 0.08), clamp(l, 0.22, 0.62)); };
+  const radioDe = c => radio[c.h][1] ? radio[c.h][0] / radio[c.h][1] : 0.5, t1 = tonos[0], t2 = t1 && tonos.find(c => c !== t1 && sepH(c, t1) > 35);
+  if (t1 && t2) { st.colores.cuerpo = vivo(t1.hex); st.colores.secundario = vivo(t2.hex); st.cuerpo.degradado = Math.max(st.cuerpo.degradado, 0.65); st.cuerpo.translucidez = 0.35;
+    const t3 = tonos.find(c => c !== t1 && c !== t2 && sepH(c, t1) > 25 && sepH(c, t2) > 25);
+    // En la resina el color cambia del centro a las esquinas: se ordenan los tonos por distancia al centro del círculo.
+    const tt = [t1, t2, t3].filter(Boolean).sort((a, b) => radioDe(a) - radioDe(b));
+    st.cuerpo.degradadoModo = "radial"; st.colores.cuerpo = vivo(tt[0].hex); st.colores.secundario = vivo(tt[1].hex); if (tt[2]) st.colores.tono3 = vivo(tt[2].hex);
+    st.cuerpo.translucidez = 0.5;
+    if (contraste(st.colores.tinta, st.colores.cuerpo) < 2 && !tinta) st.colores.tinta = legible(st.colores.cuerpo); }
+  else if (tonos.length >= 2) { // Mismo tono pero distinto entre el centro y las esquinas (resina que se oscurece o se aclara hacia los bordes)
+    const porR = [...tonos].sort((a, b) => radioDe(a) - radioDe(b)), cen = porR[0], bor = porR[porR.length - 1];
+    if (radioDe(bor) - radioDe(cen) > 0.1 && dRgb(cen.hex, bor.hex) > 50) { st.colores.cuerpo = vivo(cen.hex); st.colores.secundario = vivo(bor.hex); st.cuerpo.degradadoModo = "radial"; st.cuerpo.degradado = 0.8; st.cuerpo.translucidez = 0.45; } }
+  // Foil: piezas grandes y más claras que el cuerpo (láminas que reflejan), sin contar los números.
+  const lumC = (0.299 * hexToRgb(cuerpo.hex)[0] + 0.587 * hexToRgb(cuerpo.hex)[1] + 0.114 * hexToRgb(cuerpo.hex)[2]) / 255;
+  const foilPx = comps.filter(o => o.n > 30 * E * E && (!tinta || o.dom !== tinta.h) && (0.299 * o.col[0] + 0.587 * o.col[1] + 0.114 * o.col[2]) / 255 > lumC + 0.12).reduce((a, o) => a + o.n, 0);
+  const foil = clamp((foilPx / nIn - 0.04) * 5);
+  if (foil > 0.25) { const fc2 = comps.filter(o => o.n > 30 * E * E && (!tinta || o.dom !== tinta.h)).sort((a, b) => b.n - a.n)[0];
+    Object.assign(st.particulas, { foil, cantidad: Math.max(st.particulas.cantidad, 0.45), tamano: Math.max(st.particulas.tamano, 0.5), destello: Math.max(st.particulas.destello, 0.5) });
+    if (fc2) st.colores.terciario = rgbToHex(fc2.col); st.vetas.cantidad *= 0.4; }
+  const pc = v => Math.round(v * 100) + " %", seg = (v, t) => v > t ? "media" : "baja";
+  $("informe").innerHTML = [["Cuerpo", st.colores.cuerpo + " · seguridad alta"], ["Números", tinta ? tinta.hex + " · seguridad media" : "no se distinguen: va " + (st.colores.tinta === "#000000" ? "negro" : "blanco")],
+    ["Partículas", parts.length ? `${parts.length} · ${forma < .35 ? "tipo purpurina" : forma > .65 ? "tipo splatter" : "intermedias"} · seguridad ${seg(cantP, .15)}` : "no se ven"],
+    ["Vetas", st.vetas.cantidad ? `${pc(st.vetas.cantidad)} · ${turb > .6 ? "nebulosa" : "mármol"} · seguridad ${seg(cantV, .3)}` : "no se ven"],
+    ["Degradado", st.cuerpo.degradado ? pc(st.cuerpo.degradado) + (st.cuerpo.degradadoModo === "radial" ? " · radial, centro → esquinas" : "") + (st.colores.tono3 ? " · 3 tonos" : "") : "no"], ["Foil", st.particulas.foil ? pc(st.particulas.foil) + " · láminas metálicas · seguridad baja" : "no se ve"], ["Metal", metal ? pc(metal) + " · seguridad baja" : "no se nota"], ["Translucidez", st.cuerpo.translucidez ? pc(st.cuerpo.translucidez) + " · supuesta por los tonos, ajustala" : "no se detecta: ajustala a mano"]]
+    .map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join("");
+  todo();
+}
+
+function ponerFondo(f) { ui.fondo = FONDOS[f] ? f : (/^#[0-9a-f]{6}$/i.test(f) ? f : "fieltro"); document.querySelector(".mesa").style.background = FONDOS[ui.fondo] ? FONDOS[ui.fondo][1] : ui.fondo;
+  $("fondos").replaceChildren(...Object.entries(FONDOS).map(([k, [t]]) => chip("Fondo " + t.toLowerCase(), ui.fondo === k, () => ponerFondo(k)))); }
+ponerFondo("fieltro");
+pintarRefs();
+// API para iterar desde un navegador automático (skill iterar-dado): cargar una ficha, cambiar fondo y luz, leer la ficha.
+window.__lab = {
+  cargar(o) { st = normal(o); if (!(o && o.nombre)) st.nombre = "Iteración"; todo(); return true; },
+  fondo: ponerFondo, luz(g) { ui.luz = +g; $("luz").value = ui.luz; $("luzV").textContent = ui.luz + "°"; dibujar(); }, ficha: () => ficha(),
+};
+ajustar(); todo();
+window.addEventListener("resize", () => { const d = Math.min(3, window.devicePixelRatio || 1); if (d !== dpr) { ajustar(); dibujar(); } });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(dibujar);
+["Noto Serif", "Roboto", "Roboto Condensed", "Dancing Script", "Noto Sans Mono"].forEach(f => { try { document.fonts.load(`700 40px "${f}"`).then(dibujar); } catch (e) {} });
+}
+</script>
+</body></html>
