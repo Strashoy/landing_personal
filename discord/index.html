@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conectá Dado Dice con Discord | Rolesencia</title>
+  <meta name="description" content="Cómo crear el webhook de tu canal de Discord y pegarlo en Dado Dice para que cada tirada aparezca en la mesa. Dos minutos, desde el celular o la computadora.">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.rolesencia.com/discord">
+  <meta property="og:title" content="Dado Dice: tus tiradas en el canal de Discord">
+  <meta property="og:description" content="Cuatro pasos para que cada tirada de Dado Dice aparezca sola en el canal de tu mesa.">
+  <meta property="og:image" content="https://www.rolesencia.com/assets/images/og-testers-dado-dice-v2.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/assets/css/reset.css">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <style>
+    /* Solo lo propio de esta página; el resto sale de style.css (igual que /testers). */
+    .about.me .about-text strong { color: var(--white); }
+
+    .pasos { max-width: 680px; margin: 0 auto; display: grid; gap: 1.5rem; counter-reset: paso; }
+    .pasos .skill-card { max-width: none; }
+    .pasos .skill-title { display: flex; align-items: center; gap: 0.75rem; }
+    .pasos .skill-title::before {
+      counter-increment: paso; content: counter(paso);
+      flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: 50%;
+      background: var(--orange-blood); color: var(--white);
+      display: grid; place-items: center; font-size: 1rem;
+    }
+    .pasos p, .pasos li { line-height: 1.7; }
+    .pasos p { margin-bottom: 0.75rem; }
+    .pasos ul { list-style: disc; padding-left: 1.25rem; margin: 0 0 0.75rem; }
+    .pasos .nota { font-size: 0.9rem; color: var(--gray); border-left: 4px solid var(--dark-orchid); background: var(--off-white); padding: 0.75rem 1rem; border-radius: 0 8px 8px 0; margin: 0.75rem 0 0; }
+    .pasos .alerta { border-left-color: var(--orange-blood); }
+    .pasos a { color: var(--dark-blue); text-decoration: underline; }
+
+    .capturas { display: flex; gap: 0.75rem; overflow-x: auto; padding: 0.25rem 0 0.5rem; margin-top: 0.5rem; scroll-snap-type: x mandatory; }
+    .capturas figure { flex: 0 0 auto; width: 46%; max-width: 216px; scroll-snap-align: start; margin: 0; }
+    .capturas img { width: 100%; height: auto; border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); background: #000; }
+    .capturas figcaption { font-size: 0.8rem; color: var(--gray); margin-top: 0.4rem; line-height: 1.4; }
+
+    .faq .about-card { margin: 0 auto; width: 100%; }
+    .faq dt { font-family: var(--font-primary); font-weight: 600; color: var(--dark-blue); margin-top: 1.25rem; }
+    .faq dt:first-child { margin-top: 0; }
+    .faq dd { color: var(--dark); line-height: 1.7; margin: 0.35rem 0 0; }
+    .faq code { font-size: 0.85rem; background: var(--off-white); padding: 0.1rem 0.3rem; border-radius: 4px; word-break: break-all; }
+    .faq a { color: var(--dark-blue); text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="logo">
+      <a href="/">
+        <img src="/assets/images/logo-rolesencia.png" alt="Rolesencia" class="logo-img">
+      </a>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="section about me">
+      <div class="about-content">
+        <h1 class="about-title">Tus tiradas, en el canal de tu mesa</h1>
+        <h2 class="about-subtitle">Conectá Dado Dice con Discord en dos minutos</h2>
+        <p class="about-text">Con un <strong>webhook</strong>, cada tirada que hacés en Dado Dice aparece sola en un canal de Discord, con tu nombre y la foto de los dados. Se configura una sola vez.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Cómo conectarlo</h2>
+      <ol class="pasos">
+
+        <li class="skill-card">
+          <h3 class="skill-title">Abrí los ajustes del canal</h3>
+          <ul>
+            <li><strong>Celular:</strong> en la app de Discord, mantené apretado el canal de texto donde juegan (por ejemplo <em>#tiradas</em>) y tocá <strong>Editar canal</strong>.</li>
+            <li><strong>Computadora:</strong> pasá el cursor sobre el canal y tocá el engranaje ⚙ (<em>Editar canal</em>).</li>
+          </ul>
+          <p class="nota">Tiene que ser un canal de texto: los de voz no aceptan webhooks. Y necesitás el permiso <strong>Gestionar webhooks</strong>. Si no sos admin del servidor, pedile a quien dirige la mesa que haga los pasos 1 y 2 y te pase la URL.</p>
+          <div class="capturas">
+            <figure><img src="/assets/images/discord/1-canal.jpg" alt="Menú del canal #tiradas en Discord con la opción Editar canal" loading="lazy" width="432" height="876"><figcaption>Mantené apretado el canal → Editar canal</figcaption></figure>
+            <figure><img src="/assets/images/discord/2-integraciones.jpg" alt="Ajustes del canal con la opción Integraciones" loading="lazy" width="432" height="876"><figcaption>Bajá hasta Integraciones</figcaption></figure>
+          </div>
+        </li>
+
+        <li class="skill-card">
+          <h3 class="skill-title">Creá el webhook y copiá su URL</h3>
+          <p>Entrá a <strong>Integraciones → Webhooks → Nuevo webhook</strong>. Discord lo crea al instante con un nombre al azar: tocalo, ponele uno tuyo (por ejemplo «Dados de la mesa»), tocá <strong>Guardar</strong> y después <strong>Copiar</strong> al lado de la URL del webhook.</p>
+          <p class="nota">El nombre no puede incluir las palabras «discord» ni «clyde», porque Discord las rechaza.</p>
+          <div class="capturas">
+            <figure><img src="/assets/images/discord/3-webhooks.jpg" alt="Pantalla Integraciones con la opción Webhooks" loading="lazy" width="432" height="876"><figcaption>Integraciones → Webhooks → Nuevo webhook</figcaption></figure>
+            <figure><img src="/assets/images/discord/4-copiar-url.jpg" alt="Webhook creado con su nombre, el canal y el botón Copiar (la URL está tapada)" loading="lazy" width="432" height="876"><figcaption>Nombre, Guardar y Copiar (la URL de la captura está tapada a propósito)</figcaption></figure>
+          </div>
+        </li>
+
+        <li class="skill-card">
+          <h3 class="skill-title">Pegalo en Dado Dice</h3>
+          <p>En Dado Dice abrí <strong>Ajustes ⚙ → Discord</strong>. Activá <strong>Enviar las tiradas a Discord</strong>, tocá <strong>Pegar</strong> en «Webhook del canal» y completá <strong>Tu nombre en la mesa</strong>: tu personaje o tu nombre, que es como van a aparecer tus tiradas.</p>
+          <div class="capturas">
+            <figure><img src="/assets/images/discord/5-ajustes-dado-dice.jpg" alt="Ajustes de Dado Dice, apartado Discord, con el webhook pegado y el nombre en la mesa" loading="lazy" width="432" height="876"><figcaption>Ajustes → Discord en Dado Dice</figcaption></figure>
+          </div>
+        </li>
+
+        <li class="skill-card">
+          <h3 class="skill-title">Probalo</h3>
+          <p>Tocá <strong>Enviar prueba</strong>. Si Dado Dice dice <strong>«Llegó. Fijate en el canal.»</strong>, ya está. Desde ahora, cada vez que tocás LANZAR, la tirada aparece en Discord.</p>
+          <div class="capturas">
+            <figure><img src="/assets/images/discord/6-prueba.jpg" alt="Canal de Discord con el mensaje Dado Dice conectado y el mensaje de prueba" loading="lazy" width="432" height="876"><figcaption>El mensaje de prueba en el canal</figcaption></figure>
+            <figure><img src="/assets/images/discord/7-tirada.jpg" alt="Tirada de 2d6 con éxito parcial publicada en Discord con la foto de los dados" loading="lazy" width="432" height="876"><figcaption>Una tirada real, con la foto de los dados</figcaption></figure>
+          </div>
+          <p class="nota alerta">🔒 La URL del webhook funciona como una llave del canal: quien la tenga puede publicar ahí. Compartila solo con tu mesa y nunca la muestres en una captura. Si se filtra, borrá ese webhook en Discord y creá otro.</p>
+        </li>
+
+      </ol>
+    </section>
+
+    <section class="section faq">
+      <h2 class="section-title">Preguntas rápidas</h2>
+      <div class="about-container">
+        <dl class="about-card">
+          <dt>¿Puedo mandar una animación en vez de la foto?</dt>
+          <dd>Sí. En <strong>Tirada animada (GIF)</strong> elegí «Siempre», o «Críticos» si la querés solo en los críticos y las pifias. Pesa más que la foto y tarda unos segundos en salir.</dd>
+
+          <dt>¿Puedo hacer una tirada que no salga en Discord?</dt>
+          <dd>Sí: mantené apretado <strong>LANZAR</strong> y la tirada queda oculta. Las tiradas con valores elegidos a mano tampoco se publican.</dd>
+
+          <dt>¿Y si no tengo conexión?</dt>
+          <dd>La tirada espera hasta 10 minutos para publicarse. Pasado ese tiempo ya no se envía, pero siempre queda guardada en el historial de tu teléfono.</dd>
+
+          <dt>Dado Dice dice «No parece un webhook de Discord»</dt>
+          <dd>Copiaste otra cosa. La URL tiene que empezar con <code>https://discord.com/api/webhooks/</code>. Volvé al paso 2.</dd>
+
+          <dt>Dice «Discord no reconoce ese webhook» o «ya no reconoce el webhook»</dt>
+          <dd>El webhook se borró en Discord o se copió mal. Creá uno nuevo (paso 2) y pegalo otra vez en Ajustes.</dd>
+
+          <dt>Dice «Discord rechazó el mensaje»</dt>
+          <dd>Revisá que tu nombre en la mesa no incluya «discord» ni «clyde» y que el canal sea de texto.</dd>
+
+          <dt>¿Qué datos se mandan a Discord?</dt>
+          <dd>La tirada con su resultado, tu nombre en la mesa y, si los activaste, la foto o el GIF de los dados. Más detalle en la <a href="/privacidad/dado-dice">política de privacidad de Dado Dice</a>.</dd>
+        </dl>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2026 Rolesencia · Lucas Eliel Sosa</p>
+  </footer>
+
+</body>
+</html>
