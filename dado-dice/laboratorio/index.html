@@ -436,7 +436,8 @@ const lienzo = $("lienzo"), ctx = lienzo.getContext("2d"); let dpr = 1;
 const ajustar = () => { dpr = Math.min(3, window.devicePixelRatio || 1); lienzo.width = W * dpr; lienzo.height = H * dpr; };
 const camino = pts => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); };
 const fuente = px => TIPOS.find(t => t[0] === st.numeros.tipografia)[2].replace("VAR", px);
-const LUZ = norm([-0.35, 1, 0.45]);
+// Luz única de la app (DiceRoller 46fca21, decisión de Lucas 04/12): de frente y desde la izquierda, a 40° sobre la mesa. La usan las caras y la sombra.
+const LUZ = (() => { const h = Math.hypot(-0.35, 0.45), c = Math.cos(40 * Math.PI / 180); return [-0.35 / h * c, Math.sin(40 * Math.PI / 180), 0.45 / h * c]; })();
 const RADIO_CM = { d4: 1.45, d6: 1.30, d8: 1.30, d10: 1.30, "d%": 1.30, d12: 1.40, dL: 1.45, d20: 1.45, dF: 1.30 }; // Poliedros.radioCm
 const CAM = (() => { const adelante = norm([0, -6, -5]), derecha = norm(v3x(adelante, [0, 1, 0])); return { adelante, derecha, arriba: v3x(derecha, adelante) }; })();
 const ojo = clave => v3m(CAM.adelante, -Math.hypot(6, 5) / RADIO_CM[clave]); // el ojo, en radios del dado
@@ -527,11 +528,13 @@ function dibujarDado(clave) {
     const fondo = mix("#000000", col.cuerpo, 0.28), linea = mix(col.cuerpo, "#FFFFFF", 0.35);
     caras.forEach((f, i) => { if (mira(i)) return; camino(f.v.map(j => P2[j])); ctx.fillStyle = fondo; ctx.fill(); ctx.globalAlpha = 0.4 * cb.translucidez; ctx.strokeStyle = linea; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = 1; }); }
   ctx.restore();
+  // Sombreado.escalaLuz: la cara visible más iluminada queda al 100 % y las demás bajan en proporción (k entre 1 y 3). El reflejo sigue sin k.
+  const kLuz = clamp(1 / Math.max(1e-3, ...caras.map((_, i) => mira(i) ? Math.max(0, dot(cara3[i].n, LUZ)) : 0)), 1, 3);
   const pres = { hasta: performance.now() + 40, faltan: false };
   caras.forEach((f, i) => {
     if (!mira(i)) return;
     const { n, ce } = cara3[i], pts = f.v.map(j => P2[j]), vista = norm(v3s(O, ce)), medio = norm(v3a(LUZ, vista));
-    const dif = Math.max(0, dot(n, LUZ)), luz = 0.32 + 0.68 * dif, spec = Math.max(0, dot(n, medio)), th = dot(n, medio) * 4 + n[0] * 2 + n[2] * 3; // el «ángulo de la luz» cambia con cómo mira la cara
+    const dif = Math.min(1, Math.max(0, dot(n, LUZ)) * kLuz), luz = 0.32 + 0.68 * dif, spec = Math.max(0, dot(n, medio)), th = dot(n, medio) * 4 + n[0] * 2 + n[2] * 3; // el «ángulo de la luz» cambia con cómo mira la cara
     const cv = texturaCara(clave, i, pres), mc = ma.marcos[i], Tq = cv.T, MT = afin(ce, aplicar(giro, mc.derecha), aplicar(giro, mc.arriba), mc.radio, Tq / 2, O);
     const enTextura = () => { ponerM(MT); ctx.translate(-Tq / 2, -Tq / 2); }, velo = (c, a) => { if (a <= 0.004) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = c; ctx.globalAlpha = clamp(a); ctx.fillRect(0, 0, lienzo.width, lienzo.height); ctx.globalAlpha = 1; };
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); camino(pts); ctx.clip();
@@ -573,14 +576,22 @@ function dibujarDado(clave) {
   });
   if (pres.faltan) { clearTimeout(repintar); repintar = setTimeout(dibujar, Math.max(0, 190 - (performance.now() - ultimoCambio))); }
 }
+// Sombra en el piso (PintorDados.dibujarSombra): cada vértice se proyecta al piso siguiendo LUZ y se rellena la envolvente convexa,
+// de un solo tono y sin borde. El dado está apoyado: el piso pasa por su vértice más bajo.
+function sombraPiso(clave) {
+  const O = ojo(clave), V = malla(clave).vs.map(p => aplicar(giro, p)), y0 = Math.min(...V.map(p => p[1]));
+  const pts = V.map(p => { const t = (p[1] - y0) / LUZ[1]; return proyectar([p[0] - LUZ[0] * t, y0, p[2] - LUZ[2] * t], O); }).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cruz = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), media = lista => { const h = []; for (const q of lista) { while (h.length >= 2 && cruz(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); } h.pop(); return h; };
+  const env = [...media(pts), ...media(pts.slice().reverse())]; if (env.length < 3) return; // envolvente convexa (cadena monótona de Andrew)
+  ctx.fillStyle = `rgba(0,0,0,${0.45 * (st.cuerpo.translucidez > 0.3 ? 0.6 : 1) * 0.75})`; camino(env); ctx.fill();
+}
 let pend = false;
 function dibujar() { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false;
   const f = JSON.stringify([st.colores, st.cuerpo, st.vetas, st.particulas, st.semilla]);
   if (f !== firmaTex) { texs = new Map(); firmaTex = f; ultimoCambio = performance.now(); }
   if (!giro) giro = giroInicial(ui.dado);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, lienzo.width, lienzo.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const g = ctx.createRadialGradient(W / 2, H * 0.9, 0, W / 2, H * 0.9, W * 0.36); g.addColorStop(0, `rgba(0,0,0,${0.4 - 0.2 * st.cuerpo.translucidez})`); g.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(W / 2, H * 0.9, W * 0.36, W * 0.07, 0, 0, 7); ctx.fill();
+  sombraPiso(ui.dado);
   dibujarDado(ui.dado);
   lienzo.setAttribute("aria-label", `Vista previa de un ${ui.dado} con el diseño armado. Arrastrá para girarlo.`); }); }
 // Girar con el dedo o el mouse: el punto de adelante sigue al puntero.
