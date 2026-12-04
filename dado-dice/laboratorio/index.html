@@ -8,7 +8,7 @@
 <style>
 /* VOICE: taller de artesano, directo, en castellano rioplatense.
    IDEA: la mesa de fieltro del Taller de skins, con una lupa sobre la foto del dado real.
-   PICTURE: un d20 y un d6 vivos, fijos a la vista mientras se mueven los controles.
+   PICTURE: un solo dado vivo, el que se elige, que se gira con el dedo para verle todas las caras.
    COLOUR and TYPE: fieltro verde casi negro y el dorado del Dado Legendario (igual que el Taller); Space Grotesk + Inter.
    LAYOUT: vista fija a la izquierda y controles a la derecha; en el celular, el dado queda pegado arriba. */
 :root { color-scheme: dark; --bg:#12161d; --surface:#1b212b; --surface-2:#232b37; --line:#2f3946; --fg:#e8ecf1; --muted:#9aa6b5;
@@ -26,11 +26,11 @@ code { font-family: var(--f-mono); font-size: 13px; overflow-wrap: anywhere; }
 .taller { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .vista { position: sticky; top: calc(env(safe-area-inset-top,0px) + 12px); display: grid; gap: 12px; }
 .mesa { border-radius: var(--r); border: 1px solid var(--line); overflow: hidden; background: radial-gradient(120% 90% at 50% 35%, #1f3b3a 0%, #142423 55%, #0d1615 100%); }
-.mesa canvas { display: block; width: 100%; height: auto; aspect-ratio: 560 / 320; }
+.mesa canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; touch-action: none; cursor: grab; }
 @media (max-width: 860px) {
   .taller { display: block; } .vista { display: contents; } .vista > *, .controles { margin-bottom: 14px; }
   .mesa { position: sticky; top: env(safe-area-inset-top,0px); z-index: 5; box-shadow: 0 10px 22px rgba(0,0,0,.55); }
-  .mesa canvas { width: auto; height: min(32vh, 220px); margin: 0 auto; }
+  .mesa canvas { width: min(100%, 48vh); margin: 0 auto; }
 }
 .controles { display: grid; gap: 16px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; }
@@ -99,10 +99,10 @@ textarea { font: 13px/1.5 var(--f-mono); min-height: 90px; resize: vertical; }
 
   <div class="taller">
     <div class="vista">
-      <div class="mesa"><canvas id="lienzo" width="560" height="320" aria-label="Vista previa de un d20 y un d6 con el diseño armado"></canvas></div>
+      <div class="mesa"><canvas id="lienzo" width="520" height="520" aria-label="Vista previa del dado con el diseño armado. Arrastrá para girarlo."></canvas></div>
       <div class="panel" style="gap:8px">
-        <div class="esp"><div class="ends"><span>Girar la luz</span><b id="luzV">220°</b></div><input type="range" id="luz" min="0" max="360" value="220" aria-label="Girar la luz"></div>
-        <div class="chips" id="segundos" role="group" aria-label="Dado junto al d20"></div>
+        <p class="nota">Arrastrá el dado para girarlo y verle todas las caras. La luz queda fija, como en la app.</p>
+        <div class="chips" id="tiposDado" role="group" aria-label="Dado que se ve"></div>
         <div class="chips" id="fondos" aria-label="Fondo de la mesa"></div>
         <div class="extra"><label class="check"><input type="checkbox" id="auto"> Girar solo</label><label class="check"><input type="checkbox" id="especial"> Dado especial (aristas rojas)</label><button class="chip" id="semilla" type="button">Otra variación del patrón</button></div>
       </div>
@@ -224,11 +224,7 @@ const legible = bg => contraste("#000000", bg) >= contraste("#FFFFFF", bg) ? "#0
 const fromHsl = (h, s, l) => { h = ((h % 360) + 360) % 360; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return rgbToHex([f(0) * 255, f(8) * 255, f(4) * 255]); };
 const romano = n => { if (n === 0) return "N"; const v = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]; let s = "", r = n; for (const [a, b] of v) while (r >= a) { s += b; r -= a; } return s; };
 
-// ---------- Ruido con semilla ----------
-const hash2 = (x, y, s) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 982451653)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-const vnoise = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s); return lerp(lerp(a, b, u), lerp(c, d, u), v); };
-const fbm = (x, y, s) => { let t = 0, a = 0.5, f = 1; for (let o = 0; o < 4; o++) { t += a * vnoise(x * f, y * f, s + o * 17); a *= 0.5; f *= 2; } return t / 0.9375; };
+// ---------- Ayudas con semilla ----------
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
@@ -262,123 +258,35 @@ const PRESETS = [
 ];
 const REFERENCIAS = [{"n": "Resina boreal", "foto": null, "nota": "Tu primera foto: siete dados de resina violeta, turquesa y azul con foil", "ficha": {"nombre": "Resina boreal", "semilla": 1234, "colores": {"cuerpo": "#2FA59A", "secundario": "#1E62B8", "tono3": "#5A2A8C", "terciario": "#B8CFA4", "tinta": "#E2B13C", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0.95, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0, "nacar": 0, "zona": 0}, "particulas": {"cantidad": 0.55, "forma": 0.3, "tamano": 0.5, "destello": 0.5, "foil": 0.85, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "CLASICA", "contorno": false, "contornoGrosor": null, "forzarLegible": false, "metal": 0, "tamano": 0.18, "margen": 0.2, "trazo": 0.5}}}, {"n": "Blue Space", "foto": null, "nota": "Tu diseño propio, armado en el laboratorio", "ficha": {"nombre": "Blue Space", "semilla": 73396, "colores": {"cuerpo": "#4FC3F7", "secundario": "#0D1B2A", "tono3": "#1565C0", "terciario": "#EF6C00", "tinta": "#FFFFFF", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 1, "metal": 0, "degradado": 0.88, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0.45, "bicolor": false}, "vetas": {"cantidad": 0.87, "turbulencia": 0.1, "escala": 0.09, "remolino": 0, "nacar": 0, "zona": 0}, "particulas": {"cantidad": 1, "forma": 0, "tamano": 0.22, "destello": 0.54, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "CONDENSADA", "contorno": false, "contornoGrosor": null, "forzarLegible": false, "metal": 0, "tamano": 0.18, "margen": 0.2, "trazo": 0.5}}}, {"n": "Aurora con pan de oro", "foto": null, "nota": "Capas violeta, esmeralda y cian con pan de oro", "ficha": {"nombre": "Aurora con pan de oro", "semilla": 4242, "colores": {"cuerpo": "#5B3FA8", "secundario": "#1E9070", "tono3": "#1FB8C8", "terciario": "#D9C76A", "tinta": "#EBB53C", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.7, "angulo": 0.12, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.2, "forma": 0.2, "tamano": 1, "destello": 0.5, "foil": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.6, "trazo": 0.4, "margen": 0.2}}}, {"n": "Lava y obsidiana", "foto": null, "nota": "Resina naranja con capa negra y foil cobre", "ficha": {"nombre": "Lava y obsidiana", "semilla": 777, "colores": {"cuerpo": "#E8501C", "secundario": "#050304", "tono3": null, "terciario": "#C8813F", "tinta": "#D9B04A", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.8, "angulo": 0.85, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.35, "forma": 0.2, "tamano": 0.55, "destello": 0.5, "foil": 0.8}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.5, "tamano": 0.55, "trazo": 0.45, "margen": 0.2}}}, {"n": "Humo de sangre", "foto": null, "nota": "Humo óxido en remolinos, 20 en rojo", "ficha": {"nombre": "Humo de sangre", "semilla": 3131, "colores": {"cuerpo": "#C8562E", "secundario": "#74200F", "tono3": "#262222", "terciario": "#FFFFFF", "tinta": "#F8F5F1", "tintaMax": "#C42A2A", "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.9, "turbulencia": 0.45, "escala": 0.9, "remolino": 1}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0, "tamano": 0.9, "margen": 0.12}}}, {"n": "Ectoplasma", "foto": null, "nota": "Remolinos negro y verde neón", "ficha": {"nombre": "Ectoplasma", "semilla": 4444, "colores": {"cuerpo": "#161C19", "secundario": "#58F07C", "tono3": null, "terciario": "#FFFFFF", "tinta": "#6FD8BC", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 1, "turbulencia": 0.8, "escala": 1, "remolino": 0.8, "zona": 0.45}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.7, "tamano": 0.85, "margen": 0.15, "trazo": 0.55}}}, {"n": "Atardecer esmerilado", "foto": null, "nota": "Capas azul, celeste lechoso y magenta, esmerilado", "ficha": {"nombre": "Atardecer esmerilado", "semilla": 5555, "colores": {"cuerpo": "#3A30D8", "secundario": "#6FA8F0", "tono3": "#E0107E", "terciario": "#222222", "tinta": "#D8D8DA", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.5, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.45, "angulo": 0, "esmerilado": 0.6, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.12, "forma": 0.2, "tamano": 0.1, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.6, "trazo": 0.45, "margen": 0.2}}}, {"n": "Abismo marino", "foto": null, "nota": "Marino casi negro con nubes azul petróleo", "ficha": {"nombre": "Abismo marino", "semilla": 6666, "colores": {"cuerpo": "#0B111F", "secundario": "#2380C0", "tono3": "#7FB4D6", "terciario": "#FFFFFF", "tinta": "#E8EEF0", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.35, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0.2, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.6, "turbulencia": 0.75, "escala": 0.9, "remolino": 0.9, "zona": 0.3}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.5, "tamano": 0.85, "margen": 0.15, "trazo": 0.45}}}, {"n": "Otoño élfico", "foto": null, "nota": "Resina ámbar arcoíris, números celestes", "ficha": {"nombre": "Otoño élfico", "semilla": 7070, "colores": {"cuerpo": "#CDB01C", "secundario": "#2F7A6A", "tono3": "#A03424", "terciario": "#FFFFFF", "tinta": "#89CDDE", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.65, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0, "angulo": 0.3, "esmerilado": 0, "arcoiris": 0.45, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.35, "turbulencia": 0.85, "escala": 0.7, "remolino": 0.8, "nacar": 0}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.3, "tamano": 0.85, "trazo": 0.4, "margen": 0.15}}}, {"n": "Rubí hechizado", "foto": null, "nota": "Rubí y violeta translúcido con foil azul", "ficha": {"nombre": "Rubí hechizado", "semilla": 8080, "colores": {"cuerpo": "#A01E08", "secundario": "#7E58B8", "tono3": "#E4D8E4", "terciario": "#5A9CFF", "tinta": "#E0B030", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.7, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.7, "angulo": 0.7, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.3, "turbulencia": 0.8, "escala": 0.9, "remolino": 0.9, "nacar": 0}, "particulas": {"cantidad": 0.25, "forma": 0.2, "tamano": 0.35, "destello": 0.6, "foil": 0.8, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.85, "trazo": 0.4}}}, {"n": "Frasco de veneno", "foto": null, "nota": "Gris humo con núcleo de purpurina verde", "ficha": {"nombre": "Frasco de veneno", "semilla": 9090, "colores": {"cuerpo": "#8C8E84", "secundario": "#3A3B33", "tono3": null, "terciario": "#9BE85A", "tinta": "#111111", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0.5, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0, "nacar": 0}, "particulas": {"cantidad": 0.5, "forma": 0, "tamano": 0.15, "destello": 0.7, "foil": 0, "nucleo": 0.82, "nivel": 0.6}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0, "tamano": 0.7, "trazo": 0.4}}}, {"n": "Sangre de escarabajo", "foto": null, "nota": "Rojo opaco moteado, números dorados", "ficha": {"nombre": "Sangre de escarabajo", "semilla": 1010, "colores": {"cuerpo": "#6E2A22", "secundario": "#2E0806", "tono3": null, "terciario": "#FFFFFF", "tinta": "#E0B040", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.6, "turbulencia": 0.6, "escala": 0.15, "remolino": 0.3, "nacar": 0}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.3, "tamano": 0.7, "trazo": 0.6}}}, {"n": "Humo y mica de oro", "foto": null, "nota": "Ahumado con mica dorada nacarada", "ficha": {"nombre": "Humo y mica de oro", "semilla": 1111, "colores": {"cuerpo": "#2E170C", "secundario": "#A08A3A", "tono3": "#6B3A10", "terciario": "#FFFFFF", "tinta": "#E8B830", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.35, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.55, "turbulencia": 0.7, "escala": 0.8, "remolino": 1, "nacar": 0.7}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": true, "forzarLegible": false, "metal": 0.5, "tamano": 0.85, "trazo": 0.4}}}]; // fichas finales de las fotos de Lucas (OUTPUTS/skins-referencias/ref-N.json) y sus diseños propios
 let st = base(); Object.assign(st, structuredClone(PRESETS[0]));
-const ui = { luz: 220, especial: false, tab: "cuerpo", fondo: "fieltro", segundo: "d6" }; // segundo: el dado que se ve junto al d20
+const DADOS_UI = ["d20", "d6", "d10", "d%", "d4", "dL", "d8", "d12", "dF"];
+const ui = { especial: false, tab: "cuerpo", fondo: "fieltro", dado: (() => { try { const d = localStorage.getItem("laboratorio.dado"); return DADOS_UI.includes(d) ? d : "d20"; } catch (e) { return "d20"; } })() }; // dado: el que se ve (el último que se eligió en este navegador)
 const FONDOS = { fieltro: ["Fieltro", "radial-gradient(120% 90% at 50% 35%, #1f3b3a 0%, #142423 55%, #0d1615 100%)"], blanco: ["Blanco", "#f4f4f2"], gris: ["Gris", "#b9bcc0"], negro: ["Negro", "#0c0c0e"] };
 const get = p => p.split(".").reduce((o, k) => o[k], st);
 const set = (p, v) => { const k = p.split("."); k.slice(0, -1).reduce((o, x) => o[x], st)[k.at(-1)] = v; };
 
-// ---------- Texturas por cara ----------
-const T = 96; let tex = {}, firmaTex = "";
-function blob(g, x, y, r, irr, rnd) { const k = irr < 0.25 ? 6 : 11, giro = rnd() * 6.283; g.beginPath();
-  for (let i = 0; i < k; i++) { const a = giro + i / k * 6.283, rad = r * (1 + (rnd() - 0.5) * 1.3 * irr), px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad; i ? g.lineTo(px, py) : g.moveTo(px, py); }
-  g.closePath(); g.fill(); }
-function texCara(idx, alto, cara, centro, radio) {
-  const c = document.createElement("canvas"); c.width = c.height = T; const g = c.getContext("2d"), id = g.createImageData(T, T), d = id.data;
-  const C = hexToRgb(st.colores.cuerpo), S = hexToRgb(st.colores.secundario), T3 = st.colores.tono3 ? hexToRgb(st.colores.tono3) : null, v = st.vetas, cb = st.cuerpo, seed = st.semilla + idx * 101;
-  const sc = 2 + (1 - v.escala) * 6, conV = v.cantidad > 0.01, b0 = cb.bicolor && idx % 2 === 1 ? S : C;
-  const ang = (cb.angulo || 0) * Math.PI, dX = Math.sin(ang), dY = Math.cos(ang), sDado = st.semilla + (idx >= 20 ? 7 : 0), nit = cb.nitidez || 0, rm = v.remolino || 0;
-  // SkinV2 particulas.nucleo / nivel: la purpurina se junta en un núcleo dentro de la resina (tamaño) y se asienta abajo como un líquido o polvo (nivel 1 = llena el núcleo).
-  // La forma se calcula sobre todo el dado (no por cara), así el núcleo y su superficie se continúan de una cara a otra.
-  const nuc = st.particulas.nucleo || 0, PcN = hexToRgb(st.colores.terciario), mk = nuc > 0.01 ? new Float32Array(T * T) : null, Rc = nuc * 0.8, Lv = 1 - 2 * (st.particulas.nivel ?? 1);
-  // SkinV2 vetas.nacar: las vetas llevan mica nacarada que brilla según la luz (dos capas que se prenden a destiempo al girar la luz).
-  // SkinV2 cuerpo.arcoiris: el color recorre la rueda de tonos alrededor del tono del cuerpo, a lo largo del degradado (capas, radial o vertical), con su saturación y su luz: resina arcoíris o prisma.
-  const arc = cb.arcoiris || 0, [hC, sC, lC] = toHsl(st.colores.cuerpo);
-  const nac = v.nacar || 0, micaA = nac > 0.01 && v.cantidad > 0.01 ? g.createImageData(T, T) : null, micaB = micaA ? g.createImageData(T, T) : null, Mc = hexToRgb(mix(st.colores.secundario, "#FFFFFF", 0.5));
-  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    const u = x / T, w = y / T, U = u * 2 * cara.ext - cara.ext, V = w * 2 * cara.ext - cara.ext;
-    const X = cara.c[0] + U * cara.bx[0] + V * cara.by[0], Y = cara.c[1] + U * cara.bx[1] + V * cara.by[1], rr0 = clamp(Math.hypot(X - centro[0], Y - centro[1]) / radio);
-    let tt; if (cb.degradadoModo === "radial") tt = Math.pow(rr0, 1.3);
-    else if (cb.degradadoModo === "capas") { // capas de colada: franjas que cruzan todo el dado (no cada cara), con borde ondulado
-      const px0 = (X - centro[0]) / radio, py0 = (Y - centro[1]) / radio, a = px0 * dX + py0 * dY, b = px0 * dY - py0 * dX;
-      tt = clamp(0.5 + a * 0.85 + (fbm(b * 1.8 + 5.3, a * 0.9 + 2.1, sDado + 41) - 0.5) * 0.8); }
-    else tt = clamp((1 - alto) / 2 + (w - 0.5) * 0.35);
-    if (nit > 0.01) { const wd = (1 - 0.94 * nit) / (T3 ? 3 : 2), z = c0 => smooth(c0 - wd / 2, c0 + wd / 2, tt); // nitidez: el degradado se vuelve franjas (cada color, la misma parte)
-      tt = lerp(tt, T3 ? (z(1 / 3) + z(2 / 3)) / 2 : z(0.5), Math.min(1, nit * 1.5)); }
-    let uu = u, ww = w; // remolino: se tuercen las coordenadas de las vetas (deformación de dominio) → humo, tinta en resina, remolinos
-    if (rm > 0.01 && conV) { const qx = vnoise(u * 1.6 + 1.7, w * 1.6 + 9.2, seed + 31) - 0.5, qy = vnoise(u * 1.6 + 8.3, w * 1.6 + 2.8, seed + 37) - 0.5;
-      uu = u + rm * 1.4 * (vnoise(u * 1.8 + qx * 3 + 4.1, w * 1.8 + qy * 3 + 7.3, seed + 43) - 0.5 + qx); ww = w + rm * 1.4 * (vnoise(u * 1.8 + qx * 3 + 1.2, w * 1.8 + qy * 3 + 3.4, seed + 47) - 0.5 + qy); }
-    const gr = !T3 ? C.map((ch, i) => lerp(ch, S[i], tt)) : tt < 0.5 ? C.map((ch, i) => lerp(ch, S[i], tt * 2)) : S.map((ch, i) => lerp(ch, T3[i], (tt - 0.5) * 2));
-    let col = b0.map((ch, i) => lerp(ch, gr[i], cb.degradado));
-    if (arc > 0.01) { const ra = hexToRgb(fromHsl(hC + (tt - 0.5) * 360 * arc, Math.max(sC, 0.45), clamp(lC, 0.28, 0.62))); col = col.map((ch, i) => lerp(ch, ra[i], Math.min(1, arc * 2))); } // poco = tonos vecinos al del cuerpo; 1 = la rueda entera
-    if (cb.translucidez > 0.02) { const li = cb.translucidez * 0.38 * Math.pow(1 - rr0, 2) * (0.2 + 0.8 * Math.max(...col) / 255); col = col.map(ch => lerp(ch, 255, li)); } // luz que atraviesa la resina (la tinta oscura la tapa)
-    if (mk) { const px0 = (X - centro[0]) / radio, py0 = (Y - centro[1]) / radio, dd = Math.hypot(px0, py0) + (fbm(px0 * 2.2 + 3.1, py0 * 2.2 + 8.4, sDado + 71) - 0.5) * 0.25;
-      const sup = Lv + (fbm(px0 * 3 + 1.3, 4.2, sDado + 73) - 0.5) * 0.18, m = smooth(Rc + 0.04, Rc - 0.04, dd) * smooth(sup - 0.03, sup + 0.03, py0); mk[y * T + x] = m;
-      if (m > 0.001) { const gr0 = (hash2(x, y, seed + 77) - 0.5) * 0.7, hondo = 0.72 + 0.4 * smooth(Rc, Rc - 0.3, dd); // purpurina fina (grano claro/oscuro) y más luz en el centro del núcleo
-        const nc = PcN.map(ch => clamp(ch * hondo + (gr0 > 0 ? (255 - ch) * gr0 : ch * gr0), 0, 255)); col = col.map((ch, i) => lerp(ch, nc[i], m * 0.95)); } }
-    // SkinV2 vetas.zona: las vetas se juntan en una zona del dado (máscara de ruido muy amplio sobre todo el dado, que se continúa de una cara a otra)
-    // y el resto queda del color del cuerpo. 0 = por todo el dado (como antes); 1 = una zona chica.
-    const zon = v.zona || 0; let zm = 1; if (zon > 0.01 && conV) { const px0 = (X - centro[0]) / radio, py0 = (Y - centro[1]) / radio, th = lerp(0.3, 0.68, zon);
-      zm = lerp(1, smooth(th - 0.1, th + 0.1, fbm(px0 * 1.1 + 6.7, py0 * 1.1 + 2.9, sDado + 83)), Math.min(1, zon * 3)); }
-    if (conV) { let m = 0;
-      if (v.turbulencia < 0.98) { const s = Math.abs(Math.sin((uu * 1.3 + ww * 0.7) * sc * 1.6 + fbm(uu * sc, ww * sc, seed) * 7 * (1 - rm * 0.6))); m += (1 - v.turbulencia) * (1 - smooth(0, 0.18 + rm * 0.45, s)); }
-      if (v.turbulencia > 0.02) m += v.turbulencia * smooth(0.42 - rm * 0.1, 0.8 - rm * 0.15, fbm(uu * sc * 0.8 + 9.1, ww * sc * 0.8 + 3.7, seed + 7));
-      const k = clamp(m * v.cantidad * 1.25) * zm; col = col.map((ch, i) => lerp(ch, S[i], k));
-      if (micaA) { const gm = 0.25 + 0.75 * Math.pow(hash2(x, y, seed + 91), 2), wA = vnoise(uu * 2.6 + 0.7, ww * 2.6 + 5.1, seed + 93), j = (y * T + x) * 4; // grano de mica dentro de la veta
-        for (const [im, wv] of [[micaA, wA], [micaB, 1 - wA]]) { im.data[j] = Mc[0]; im.data[j + 1] = Mc[1]; im.data[j + 2] = Mc[2]; im.data[j + 3] = 255 * clamp(k * gm * wv * 1.6); } }
-      if (T3 && v.turbulencia > 0.02) { const k3 = clamp(v.turbulencia * smooth(0.5, 0.85, fbm(uu * sc * 0.7 + 21.3, ww * sc * 0.7 + 11.9, seed + 13)) * v.cantidad * 1.2) * zm; col = col.map((ch, i) => lerp(ch, T3[i], k3)); } } // mezcla con el 3.er tono
-    const i = (y * T + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
-  }
-  g.putImageData(id, 0, 0);
-  const p = st.particulas, flakes = [];
-  if (p.cantidad > 0.01) {
-    const r = rng(seed * 7 + 3), f = p.forma, Pc = hexToRgb(st.colores.terciario);
-    const n = Math.round(p.cantidad * lerp(170, 22, f)), R = lerp(lerp(0.45, 1.4, p.tamano), lerp(1.8, 8, p.tamano), f);
-    const fo = p.foil || 0, frac = mk ? Math.max(0.12, mk.reduce((a, b) => a + b, 0) / (T * T)) : 1, nTot = Math.round(n * lerp(1, 0.22, fo) / frac); g.globalAlpha = 1; // con núcleo: la misma densidad, toda adentro
-    for (let k = 0; k < nTot; k++) {
-      const x = r() * T, y = r() * T; if (mk && mk[Math.min(T - 1, y | 0) * T + Math.min(T - 1, x | 0)] < 0.5) continue; const rr = R * (0.6 + r() * 0.8), lv = (r() - 0.5) * 0.5 * (1 - f);
-      if (fo > 0.02 && r() < 0.35 + 0.65 * fo) { // Foil: lámina arrugada, angulosa, con facetas de distinta luz
-        const rf = rr * lerp(1.3, 3.2, fo) * (0.6 + p.tamano * 0.7), kk = 5 + Math.floor(r() * 3), giro = r() * 6.283, pts = [];
-        for (let i = 0; i < kk; i++) { const a = giro + i / kk * 6.283 + (r() - .5) * .6, rad = rf * (0.55 + r() * 0.75); pts.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad]); }
-        const facetas = []; for (let i = 0; i < kk; i++) { const a = pts[i], b = pts[(i + 1) % kk], tono = (r() - .5) * .7; g.fillStyle = rgbToHex(Pc.map(ch => ch + (tono > 0 ? (255 - ch) * tono : ch * tono)));
-          g.globalAlpha = 0.88 * (1 - cb.translucidez * 0.35); g.beginPath(); g.moveTo(x, y); g.lineTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.closePath(); g.fill(); g.globalAlpha = 1; facetas.push({ tri: [[x, y], a, b], fase: r() * 6.283 }); }
-        g.strokeStyle = rgbToHex(Pc.map(ch => ch * 0.55)); g.lineWidth = 0.5; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.stroke();
-        flakes.push({ foil: facetas }); continue; }
-      g.fillStyle = rgbToHex(Pc.map(ch => ch + (lv > 0 ? (255 - ch) * lv : ch * lv))); blob(g, x, y, rr, f, r);
-      const sat = Math.round(f * f * 4 * r()); for (let s = 0; s < sat; s++) { const a = r() * 6.283, dd = rr * (1.3 + r() * 1.6); blob(g, x + Math.cos(a) * dd, y + Math.sin(a) * dd, rr * (0.15 + r() * 0.3), f * 0.5, r); }
-      if (f < 0.6) flakes.push({ x, y, rr, fase: r() * 6.283 });
-    }
-  }
-  let mica = null; if (micaA) mica = [micaA, micaB].map(im => { const m = document.createElement("canvas"); m.width = m.height = T; m.getContext("2d").putImageData(im, 0, 0); return m; });
-  let nucC = null; if (mk) { // el núcleo es una masa opaca de purpurina: se copia aparte (con sus partículas) para dibujarlo sin que lo oscurezca el fondo de la resina
-    nucC = document.createElement("canvas"); nucC.width = nucC.height = T; const ng = nucC.getContext("2d"), mi = ng.createImageData(T, T);
-    for (let q = 0; q < T * T; q++) mi.data[q * 4 + 3] = 255 * mk[q]; ng.putImageData(mi, 0, 0); ng.globalCompositeOperation = "source-in"; ng.drawImage(c, 0, 0); }
-  return { c, flakes, mica, nucC };
-}
+// ---------- Ruido 3D (RuidoV2 de la app) ----------
+// La app pinta el diseño pegado al dado: el ruido se evalúa en el punto del dado (espacio local, en radios), así una veta o una capa
+// sigue de una cara a la otra y gira con el dado. El mezclador es el del ruido 2D que usaba el laboratorio, con un eje más.
+const hash4 = (x, y, z, s) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683) + Math.imul(s, 982451653)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+const ruido3 = (x, y, z, s) => { const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), fx = x - xi, fy = y - yi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
+  const a = lerp(lerp(hash4(xi, yi, zi, s), hash4(xi + 1, yi, zi, s), u), lerp(hash4(xi, yi + 1, zi, s), hash4(xi + 1, yi + 1, zi, s), u), v);
+  const b = lerp(lerp(hash4(xi, yi, zi + 1, s), hash4(xi + 1, yi, zi + 1, s), u), lerp(hash4(xi, yi + 1, zi + 1, s), hash4(xi + 1, yi + 1, zi + 1, s), u), v); return lerp(a, b, w); };
+const fbm3 = (x, y, z, s) => { let t = 0, a = 0.5, f = 1; for (let o = 0; o < 4; o++) { t += a * ruido3(x * f, y * f, z * f, s + o * 17); a *= 0.5; f *= 2; } return t / 0.9375; };
 
-// ---------- Geometría (igual que el Taller) ----------
-const W = 560, H = 320, norm = v => { const m = Math.hypot(...v); return v.map(x => x / m); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-function d20(cx, cy, r) {
-  const hx = i => [cx + r * Math.cos((-90 + 60 * i) * Math.PI / 180), cy + r * Math.sin((-90 + 60 * i) * Math.PI / 180)], tr = a => [cx + r * .52 * Math.cos(a * Math.PI / 180), cy + r * .52 * Math.sin(a * Math.PI / 180)];
-  const Hh = [0, 1, 2, 3, 4, 5].map(hx), Tt = [tr(-90), tr(30), tr(150)], nums = [20, 8, 14, 2, 12, 18, 6, 16, 4, 10];
-  const tris = [[Tt[0], Tt[1], Tt[2]], [Tt[0], Tt[1], Hh[1]], [Tt[1], Tt[2], Hh[3]], [Tt[2], Tt[0], Hh[5]], [Tt[0], Hh[0], Hh[1]], [Tt[0], Hh[5], Hh[0]], [Tt[1], Hh[1], Hh[2]], [Tt[1], Hh[2], Hh[3]], [Tt[2], Hh[3], Hh[4]], [Tt[2], Hh[4], Hh[5]]];
-  return tris.map((p, i) => { const c = [(p[0][0] + p[1][0] + p[2][0]) / 3, (p[0][1] + p[1][1] + p[2][1]) / 3], ex = (c[0] - cx) / r, ey = (c[1] - cy) / r;
-    const a = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), b = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), d = Math.hypot(p[0][0] - p[2][0], p[0][1] - p[2][1]);
-    const area = Math.abs((p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1])) / 2, k = 2 * area / (a + b + d) / 100;
-    // La textura tiene que llegar a las tres puntas: en los triángulos finos de afuera, 210 no alcanzaba y la punta quedaba sin pintar (03/12).
-    const lejos = Math.max(...p.map(q => Math.hypot(q[0] - c[0], q[1] - c[1]))), ext = Math.max(210, Math.ceil(lejos / k * 1.06));
-    return { pts: p, c, n: norm([ex * 1.5, ey * 1.5, 1]), bx: [k, 0], by: [0, k], num: nums[i], alto: -(c[1] - cy) / r, idx: i, ext }; });
-}
-function d6(cx, cy, s) {
-  const A = [cx, cy - s], B = [cx + .866 * s, cy - s / 2], C = [cx, cy], D = [cx - .866 * s, cy - s / 2], E = [cx, cy + s], F = [cx - .866 * s, cy + s / 2], G = [cx + .866 * s, cy + s / 2];
-  const h = v => [v[0] / 200, v[1] / 200], cara = (pts, n, bx, by, num, alto, idx) => ({ pts, c: [pts.reduce((x, p) => x + p[0], 0) / 4, pts.reduce((y, p) => y + p[1], 0) / 4], n: norm(n), bx, by, num, alto, idx, ext: 100 });
-  return [cara([A, B, C, D], [0, -0.85, 0.55], h([B[0] - A[0], B[1] - A[1]]), h([D[0] - A[0], D[1] - A[1]]), 6, .7, 0),
-    cara([D, C, E, F], [-0.75, 0.3, 0.55], h([C[0] - D[0], C[1] - D[1]]), h([F[0] - D[0], F[1] - D[1]]), 2, -.3, 1),
-    cara([C, B, G, E], [0.75, 0.3, 0.55], h([B[0] - C[0], B[1] - C[1]]), h([E[0] - C[0], E[1] - C[1]]), 3, -.3, 2)];
-}
-// ---------- Los otros dados: misma malla, misma dirección «arriba» y mismo tamaño de número que la app (Poliedros.kt y PintorV2.kt) ----------
-// Se ven en proyección ortográfica y se dibujan solo las caras que miran al frente. Cada cara lleva su matriz M: unidades canónicas
-// (radio inscrito de la cara = 100, y hacia abajo = −arriba) → pantalla, la misma que arma prepararMatriz en la app.
-const SEGUNDOS = ["d6", "d10", "d%", "d4", "dL", "d8", "d12", "dF"];
-const OFS = { d20: 0, d6: 20, dF: 20, d4: 30, d8: 40, d10: 50, "d%": 60, d12: 70, dL: 70 }; // semilla de la textura de cada cara (≥ 20: otro dado que el d20)
+// ---------- Mallas: las mismas de la app (Poliedros.kt), con radio 1 ----------
+const W = 520, H = 520, norm = v => { const m = Math.hypot(...v); return v.map(x => x / m); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const rango = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+// valoresCaras de la app (TipoDado.kt): el valor impreso en cada cara, en el orden de las normales.
 const VALORES = { d4: rango(1, 4), d6: rango(1, 6), d8: rango(1, 8), d10: rango(0, 9).map(v => v || 10), "d%": rango(0, 9).map(v => v * 10), d12: rango(1, 12), d20: rango(1, 20), dF: [-1, -1, 0, 0, 1, 1], dL: rango(1, 12) };
-// etiquetaCara de la app, sin el punto del 6/9 (la app tampoco lo mide; acá el 6 y el 9 llevan la raya del laboratorio).
-function etiqueta(clave, v) {
+// etiquetaCara de la app: el 6 y el 9 llevan un punto al final, que se dibuja como una raya fina debajo; en el d6 y el d% no.
+function etiquetaCara(clave, i) {
+  const v = VALORES[clave][i];
+  if (st.numeros.tipografia === "ROMANA" && clave !== "dF") return romano(clave === "d10" && v === 10 ? 0 : v);
   if (clave === "dF") return v > 0 ? "+" : v < 0 ? "−" : "";
-  if (st.numeros.tipografia === "ROMANA") return romano(clave === "d10" && v === 10 ? 0 : v);
   if (clave === "d%") return v === 0 ? "00" : String(v);
   if (clave === "d10" && v === 10) return "0";
-  return String(v);
+  if (clave === "d6") return String(v);
+  return v === 6 || v === 9 ? v + "." : String(v);
 }
 const v3s = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], v3a = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], v3m = (a, k) => a.map(x => x * k);
 const v3x = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], v3l = a => Math.hypot(a[0], a[1], a[2]);
@@ -405,232 +313,282 @@ function trapezoedro() {
 }
 const dodecaedro = () => { const vs = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) vs.push([x, y, z]);
   for (const a of [-IPHI, IPHI]) for (const b of [-PHI, PHI]) vs.push([0, b, a], [b, a, 0], [a, 0, b]); return vs; };
+const icosaedro = () => { const vs = []; for (const a of [-1, 1]) for (const b of [-PHI, PHI]) vs.push([0, b, a], [b, a, 0], [a, 0, b]); return vs; };
+const cubo = () => { const vs = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) vs.push([x, y, z]); return vs; };
 const N_TETRA = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]];
-const MALLAS = {}, malla = clave => MALLAS[clave] || (MALLAS[clave] = clave === "d4" ? desdeNormales(N_TETRA.map(n => n.map(x => -x)), N_TETRA)
-  : clave === "d8" ? desdeNormales([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], conOpuestas([[1, 1, 1], [-1, 1, 1], [-1, 1, -1], [1, 1, -1]]))
-  : clave === "d12" || clave === "dL" ? desdeNormales(dodecaedro(), conOpuestas([[0, 1, PHI], [0, 1, -PHI], [1, PHI, 0], [-1, PHI, 0], [PHI, 0, 1], [PHI, 0, -1]]))
-  : trapezoedro());
+const MALLAS = {}, malla = clave => MALLAS[clave] || (MALLAS[clave] = (() => {
+  const m = clave === "d4" ? desdeNormales(N_TETRA.map(n => n.map(x => -x)), N_TETRA)
+    : clave === "d6" || clave === "dF" ? desdeNormales(cubo(), [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, 0, -1], [-1, 0, 0], [0, -1, 0]])
+    : clave === "d8" ? desdeNormales([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], conOpuestas([[1, 1, 1], [-1, 1, 1], [-1, 1, -1], [1, 1, -1]]))
+    : clave === "d12" || clave === "dL" ? desdeNormales(dodecaedro(), conOpuestas([[0, 1, PHI], [0, 1, -PHI], [1, PHI, 0], [-1, PHI, 0], [PHI, 0, 1], [PHI, 0, -1]]))
+    : clave === "d20" ? desdeNormales(icosaedro(), conOpuestas([[1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1], [0, IPHI, PHI], [0, IPHI, -PHI], [IPHI, PHI, 0], [-IPHI, PHI, 0], [PHI, 0, IPHI], [PHI, 0, -IPHI]]))
+    : trapezoedro();
+  m.inr = Math.min(...m.caras.map(f => dot(f.n, f.centro)));
+  // Marco de cada cara (TexturasV2.marcos): la textura cubre el cuadrado centro ± derecha·r ± arriba·r, con r = el vértice más lejano.
+  m.marcos = m.caras.map(f => { const P = f.v.map(j => m.vs[j]), arriba = direccionArriba(P, f.centro);
+    return { centro: f.centro, n: f.n, arriba, derecha: norm(v3x(arriba, f.n)), radio: Math.max(...P.map(p => v3l(v3s(p, f.centro)))) }; });
+  return m; })());
 // direccionArriba de la app: triángulos hacia un vértice, cometas (d10) hacia el polo, cuadrados y pentágonos hacia una arista.
 function direccionArriba(P, centro) {
   if (P.length === 3) return norm(v3s(P[0], centro));
   if (P.length === 4) { const ds = P.map(p => v3l(v3s(p, centro))); if (Math.max(...ds) - Math.min(...ds) > 0.05) return norm(v3s(P[ds.indexOf(Math.max(...ds))], centro)); }
   return norm(v3s(v3m(v3a(P[0], P[1]), 0.5), centro));
 }
-// Vista de cada dado (giro en Y y después en X, en grados) y su radio en pantalla.
-const VISTAS = { d4: [45, 58, 112], d8: [25, 22, 104], d10: [18, 20, 108], "d%": [18, 20, 108], d12: [20, 24, 104], dL: [20, 24, 104] };
-function dado3D(clave, cx, cy) {
-  const { vs, caras } = malla(clave), [ay, ax, R] = VISTAS[clave], cY = Math.cos(ay * Math.PI / 180), sY = Math.sin(ay * Math.PI / 180), cX = Math.cos(ax * Math.PI / 180), sX = Math.sin(ax * Math.PI / 180);
-  const rot = p => { const x = p[0] * cY + p[2] * sY, z0 = -p[0] * sY + p[2] * cY; return [x, p[1] * cX - z0 * sX, p[1] * sX + z0 * cX]; };
-  const pr = p => [cx + p[0] * R, cy - p[1] * R], vec = d => [d[0], -d[1]];
-  const inr = Math.min(...caras.map(f => dot(f.n, f.centro))), V = vs.map(rot);
-  // Lleva las unidades canónicas (radio s = 100) del plano de la cara a la pantalla, como prepararMatriz.
-  const matriz = (centro, arriba, n, s) => { const de = vec(v3x(arriba, n)), ab = vec(v3m(arriba, -1)), k = s * R / 100, o = pr(centro); return [de[0] * k, de[1] * k, ab[0] * k, ab[1] * k, o[0], o[1]]; };
-  const out = []; out.atras = [];
-  caras.forEach((f, i) => {
-    const n3 = rot(f.n); if (n3[2] < 0.02) { out.atras.push(f.v.map(j => pr(V[j]))); return; } // cara de atrás: solo sus aristas, que se ven a través de la resina
-    const P = f.v.map(j => V[j]), ce = rot(f.centro), arriba = direccionArriba(P, ce), sI = v3l(v3s(v3m(v3a(P[0], P[1]), 0.5), ce));
-    // radioCara (app, DiceRoller 62bcdf2): la distancia mínima del centro a cada recta de arista. En caras regulares es el radio inscrito de siempre;
-    // en la cometa del d10/d% da menos que «centro → mitad de v0–v1», así el número entra en la cara real. Los símbolos del dL siguen con sI.
-    const sC = Math.min(...P.map((a, k) => { const e = norm(v3s(P[(k + 1) % P.length], a)), d = v3s(ce, a); return v3l(v3s(d, v3m(e, dot(d, e)))); })), M = matriz(ce, arriba, n3, sC);
-    const det = M[0] * M[3] - M[1] * M[2], pts = P.map(pr), canon = pts.map(([x, y]) => { const X = x - M[4], Y = y - M[5]; return [(M[3] * X - M[2] * Y) / det, (-M[1] * X + M[0] * Y) / det]; });
-    const v = VALORES[clave][i], c = pr(ce), cara = { pts, c, n: norm([n3[0], -n3[1], n3[2]]), bx: [M[0], M[1]], by: [M[2], M[3]], num: v, alto: -(c[1] - cy) / R, idx: i,
-      ext: Math.max(100, Math.ceil(Math.max(...canon.flat().map(Math.abs)) * 1.06)), max: v === Math.max(...VALORES[clave]), etq: [] };
-    if (clave === "dL") cara.sim = { M: matriz(ce, arriba, n3, sI), nombre: v <= 7 ? "heptagrama" : v <= 9 ? "yingyang" : "mega" };
-    else if (clave === "d4") f.v.forEach(j => { const hacia = v3s(V[j], ce); cara.etq.push({ M: matriz(v3a(ce, v3m(hacia, 0.5)), norm(hacia), n3, inr * 0.42), txt: etiqueta(clave, VALORES.d4[j]), raya: false, max: VALORES.d4[j] === 4 }); });
-    else { const t = etiqueta(clave, v); if (t) cara.etq.push({ M, txt: t, raya: (t === "6" || t === "9") && clave !== "d%" }); }
-    out.push(cara);
-  });
-  return out;
+
+// ---------- Texturas por cara (TexturasV2 de la app) ----------
+// Cada cara lleva un cuadrado de T × T píxeles; cada píxel es un punto del dado y el diseño se calcula ahí, en 3D.
+// Las partículas se reparten por cara con la misma densidad física en todos los dados (la referencia es la cara del d20).
+const T_ALTA = 128, T_BAJA = 48, ESCALA_VETAS = 0.85;
+let ladoRef = 0;
+function blob(g, x, y, r, irr, rnd) { const k = irr < 0.25 ? 6 : 11, giro = rnd() * 6.283; g.beginPath();
+  for (let i = 0; i < k; i++) { const a = giro + i / k * 6.283, rad = r * (1 + (rnd() - 0.5) * 1.3 * irr), px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.closePath(); g.fill(); }
+// Esmerilado: desenfoque de caja en dos pasadas, como la app.
+function desenfocar(d, T, r) {
+  const tmp = new Uint8ClampedArray(d.length);
+  const pasada = (de, a, hor) => { for (let fila = 0; fila < T; fila++) for (let col = 0; col < T; col++) { let sr = 0, sg = 0, sb = 0, c = 0;
+    for (let k = col - r; k <= col + r; k++) { if (k < 0 || k >= T) continue; const j = (hor ? fila * T + k : k * T + fila) * 4; sr += de[j]; sg += de[j + 1]; sb += de[j + 2]; c++; }
+    const i = (hor ? fila * T + col : col * T + fila) * 4; a[i] = Math.floor(sr / c); a[i + 1] = Math.floor(sg / c); a[i + 2] = Math.floor(sb / c); a[i + 3] = de[i + 3]; } };
+  pasada(d, tmp, true); pasada(tmp, d, false);
 }
-// dF: el cubo del d6 con «+» arriba, «−» a la izquierda y la cara en blanco a la derecha.
-function dadoFate(cx, cy, s) { const cs = d6(cx, cy, s); [["+", 1], ["−", -1], ["", 0]].forEach(([t, v], i) => { cs[i].txt = t; cs[i].num = v; cs[i].max = v === 1; }); return cs; }
+function generarCara(clave, idx, T) {
+  if (!ladoRef) ladoRef = 2 * malla("d20").marcos[0].radio;
+  const m = malla(clave).marcos[idx], cb = st.cuerpo, v = st.vetas, pt = st.particulas, col = st.colores;
+  const C = hexToRgb(col.cuerpo), S = hexToRgb(col.secundario || col.cuerpo), T3 = col.tono3 ? hexToRgb(col.tono3) : null, seed = st.semilla | 0;
+  const sc = 2 + (1 - v.escala) * 6, conV = v.cantidad > 0.01, b0 = cb.bicolor && idx % 2 === 1 ? S : C;
+  const ang = (cb.angulo || 0) * Math.PI, dX = Math.sin(ang), dY = Math.cos(ang), nit = cb.nitidez || 0, rm = v.remolino || 0;
+  const nuc = pt.nucleo || 0, PcN = hexToRgb(col.terciario || "#FFFFFF"), mk = nuc > 0.01 ? new Float32Array(T * T) : null, Rc = nuc * 0.8, Lv = 1 - 2 * (pt.nivel ?? 1);
+  const arc = cb.arcoiris || 0, [hC, sC, lC] = toHsl(col.cuerpo);
+  const cv = document.createElement("canvas"); cv.width = cv.height = T; const g = cv.getContext("2d"), id = g.createImageData(T, T), d = id.data;
+  const conMica = (v.nacar || 0) > 0.01 && conV, micaA = conMica ? g.createImageData(T, T) : null, micaB = conMica ? g.createImageData(T, T) : null, Mc = hexToRgb(mix(col.secundario || col.cuerpo, "#FFFFFF", 0.5));
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    const u = (x + 0.5) / T, w = (y + 0.5) / T, du = (2 * u - 1) * m.radio, dv = (1 - 2 * w) * m.radio;
+    // Punto del dado bajo este píxel (local, en radios): X a la derecha, Y arriba, Z hacia afuera.
+    const X = m.centro[0] + m.derecha[0] * du + m.arriba[0] * dv, Y = m.centro[1] + m.derecha[1] * du + m.arriba[1] * dv, Z = m.centro[2] + m.derecha[2] * du + m.arriba[2] * dv;
+    const px0 = X, py0 = -Y, rr0 = clamp(Math.hypot(X, Y));
+    let tt; if (cb.degradadoModo === "radial") tt = Math.pow(rr0, 1.3);
+    else if (cb.degradadoModo === "capas") { const a = px0 * dX + py0 * dY, b = px0 * dY - py0 * dX; tt = clamp(0.5 + a * 0.85 + (fbm3(b * 1.8 + 5.3, a * 0.9 + 2.1, Z * 1.8, seed + 41) - 0.5) * 0.8); } // capas de colada que cruzan todo el dado
+    else tt = clamp((1 - Y) / 2);
+    if (nit > 0.01) { const wd = (1 - 0.94 * nit) / (T3 ? 3 : 2), z = c0 => smooth(c0 - wd / 2, c0 + wd / 2, tt); tt = lerp(tt, T3 ? (z(1 / 3) + z(2 / 3)) / 2 : z(0.5), Math.min(1, nit * 1.5)); } // nitidez: el degradado se vuelve franjas
+    let uu = X * ESCALA_VETAS, ww = -Y * ESCALA_VETAS, zz = Z * ESCALA_VETAS;
+    if (rm > 0.01 && conV) { // remolino: deformación de dominio → humo, tinta en resina
+      const qx = ruido3(uu * 1.6 + 1.7, ww * 1.6 + 9.2, zz * 1.6 + 4.4, seed + 31) - 0.5, qy = ruido3(uu * 1.6 + 8.3, ww * 1.6 + 2.8, zz * 1.6 + 6.1, seed + 37) - 0.5, qz = ruido3(uu * 1.6 + 3.9, ww * 1.6 + 5.5, zz * 1.6 + 0.6, seed + 39) - 0.5;
+      const u2 = uu + rm * 1.4 * (ruido3(uu * 1.8 + qx * 3 + 4.1, ww * 1.8 + qy * 3 + 7.3, zz * 1.8 + qz * 3 + 2.2, seed + 43) - 0.5 + qx);
+      const w2 = ww + rm * 1.4 * (ruido3(uu * 1.8 + qx * 3 + 1.2, ww * 1.8 + qy * 3 + 3.4, zz * 1.8 + qz * 3 + 8.8, seed + 47) - 0.5 + qy);
+      const z2 = zz + rm * 1.4 * (ruido3(uu * 1.8 + qx * 3 + 6.6, ww * 1.8 + qy * 3 + 0.9, zz * 1.8 + qz * 3 + 5.1, seed + 49) - 0.5 + qz); uu = u2; ww = w2; zz = z2; }
+    const gr = !T3 ? C.map((ch, i) => lerp(ch, S[i], tt)) : tt < 0.5 ? C.map((ch, i) => lerp(ch, S[i], tt * 2)) : S.map((ch, i) => lerp(ch, T3[i], (tt - 0.5) * 2));
+    let c = b0.map((ch, i) => lerp(ch, gr[i], cb.degradado));
+    if (arc > 0.01) { const ra = hexToRgb(fromHsl(hC + (tt - 0.5) * 360 * arc, Math.max(sC, 0.45), clamp(lC, 0.28, 0.62))); c = c.map((ch, i) => lerp(ch, ra[i], Math.min(1, arc * 2))); }
+    if (cb.translucidez > 0.02) { const li = cb.translucidez * 0.38 * Math.pow(1 - rr0, 2) * (0.2 + 0.8 * Math.max(...c) / 255); c = c.map(ch => lerp(ch, 255, li)); } // luz que atraviesa la resina
+    const i = y * T + x;
+    if (mk) { // núcleo de purpurina dentro de la resina, asentado abajo
+      const dd = Math.hypot(px0, py0) + (fbm3(px0 * 2.2 + 3.1, py0 * 2.2 + 8.4, Z * 2.2, seed + 71) - 0.5) * 0.25, sup = Lv + (fbm3(px0 * 3 + 1.3, 4.2, Z * 3, seed + 73) - 0.5) * 0.18;
+      const mm = smooth(Rc + 0.04, Rc - 0.04, dd) * smooth(sup - 0.03, sup + 0.03, py0); mk[i] = mm;
+      if (mm > 0.001) { const gr0 = (hash4(x, y, idx, seed + 77) - 0.5) * 0.7, hondo = 0.72 + 0.4 * smooth(Rc, Rc - 0.3, dd);
+        const nc = PcN.map(ch => clamp(ch * hondo + (gr0 > 0 ? (255 - ch) * gr0 : ch * gr0), 0, 255)); c = c.map((ch, k) => lerp(ch, nc[k], mm * 0.95)); } }
+    if (conV) { let zm = 1;
+      if ((v.zona || 0) > 0.01) { const th = lerp(0.3, 0.68, v.zona); zm = lerp(1, smooth(th - 0.1, th + 0.1, fbm3(px0 * 1.1 + 6.7, py0 * 1.1 + 2.9, Z * 1.1, seed + 83)), Math.min(1, v.zona * 3)); } // las vetas se juntan en una zona del dado
+      let mv = 0;
+      if (v.turbulencia < 0.98) { const sn = Math.abs(Math.sin((uu * 1.3 + ww * 0.7 + zz * 0.5) * sc * 1.6 + fbm3(uu * sc, ww * sc, zz * sc, seed) * 7 * (1 - rm * 0.6))); mv += (1 - v.turbulencia) * (1 - smooth(0, 0.18 + rm * 0.45, sn)); }
+      if (v.turbulencia > 0.02) mv += v.turbulencia * smooth(0.42 - rm * 0.1, 0.8 - rm * 0.15, fbm3(uu * sc * 0.8 + 9.1, ww * sc * 0.8 + 3.7, zz * sc * 0.8 + 1.3, seed + 7));
+      const k = clamp(mv * v.cantidad * 1.25) * zm; c = c.map((ch, q) => lerp(ch, S[q], k));
+      if (micaA) { const gm = 0.25 + 0.75 * Math.pow(hash4(x, y, idx, seed + 91), 2), wA = ruido3(uu * 2.6 + 0.7, ww * 2.6 + 5.1, zz * 2.6, seed + 93), j = i * 4; // grano de mica dentro de la veta
+        for (const [im, wv] of [[micaA, wA], [micaB, 1 - wA]]) { im.data[j] = Mc[0]; im.data[j + 1] = Mc[1]; im.data[j + 2] = Mc[2]; im.data[j + 3] = 255 * clamp(k * gm * wv * 1.6); } }
+      if (T3 && v.turbulencia > 0.02) { const k3 = clamp(v.turbulencia * smooth(0.5, 0.85, fbm3(uu * sc * 0.7 + 21.3, ww * sc * 0.7 + 11.9, zz * sc * 0.7 + 3.3, seed + 13)) * v.cantidad * 1.2) * zm; c = c.map((ch, q) => lerp(ch, T3[q], k3)); } }
+    const j = i * 4; d[j] = c[0]; d[j + 1] = c[1]; d[j + 2] = c[2]; d[j + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  // Purpurina, splatter y foil sobre la textura (TexturasV2.particulas).
+  const destellos = [], facetas = [];
+  if (pt.cantidad > 0.01) {
+    const r = rng((Math.imul(seed, 7) + 3 + idx * 131) | 0), fo = pt.foil || 0, fz = pt.forma, Pc = hexToRgb(col.terciario || "#FFFFFF");
+    const lado = 2 * m.radio, n = pt.cantidad * lerp(170, 22, fz) * (lado / ladoRef) ** 2, rBase = lerp(lerp(0.45, 1.4, pt.tamano), lerp(1.8, 8, pt.tamano), fz) * (T / 96) * (ladoRef / lado);
+    const frac = mk ? Math.max(0.12, mk.reduce((a, b) => a + b, 0) / (T * T)) : 1, total = Math.round(n * lerp(1, 0.22, fo) / frac);
+    const tono = t => rgbToHex(Pc.map(ch => ch + (t > 0 ? (255 - ch) * t : ch * t)));
+    for (let k = 0; k < total; k++) {
+      const x = r() * T, y = r() * T; if (mk && mk[Math.min(T - 1, y | 0) * T + Math.min(T - 1, x | 0)] < 0.5) continue;
+      const rr = rBase * (0.6 + r() * 0.8), lv = (r() - 0.5) * 0.5 * (1 - fz);
+      if (fo > 0.02 && r() < 0.35 + 0.65 * fo) { // foil: lámina arrugada con facetas de distinta luz
+        const rf = rr * lerp(1.3, 3.2, fo) * (0.6 + pt.tamano * 0.7), kk = 5 + Math.floor(r() * 3), giro = r() * 6.283, pts = [];
+        for (let q = 0; q < kk; q++) { const a = giro + q / kk * 6.283 + (r() - 0.5) * 0.6, rad = rf * (0.55 + r() * 0.75); pts.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad]); }
+        for (let q = 0; q < kk; q++) { const a = pts[q], b = pts[(q + 1) % kk]; g.fillStyle = tono((r() - 0.5) * 0.7); g.globalAlpha = 0.88 * (1 - cb.translucidez * 0.35);
+          g.beginPath(); g.moveTo(x, y); g.lineTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.closePath(); g.fill(); g.globalAlpha = 1; facetas.push({ tri: [[x, y], a, b], fase: r() * 6.283 }); }
+        g.strokeStyle = rgbToHex(Pc.map(ch => ch * 0.55)); g.lineWidth = 0.5; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.stroke();
+        continue; }
+      g.fillStyle = tono(lv); blob(g, x, y, rr, fz, r);
+      const sat = Math.round(fz * fz * 4 * r()); for (let s = 0; s < sat; s++) { const a = r() * 6.283, dd = rr * (1.3 + r() * 1.6); blob(g, x + Math.cos(a) * dd, y + Math.sin(a) * dd, rr * (0.15 + r() * 0.3), fz * 0.5, r); }
+      if (fz < 0.6) destellos.push({ x, y, r: rr, fase: r() * 6.283 });
+    }
+  }
+  if ((cb.esmerilado || 0) > 0.01) { const im = g.getImageData(0, 0, T, T); desenfocar(im.data, T, Math.max(1, Math.round(cb.esmerilado * 1.4 * T / 96))); g.putImageData(im, 0, 0); }
+  let nucleo = null; if (mk) { // el núcleo es una masa opaca: se copia aparte para dibujarlo sin la translucidez
+    nucleo = document.createElement("canvas"); nucleo.width = nucleo.height = T; const im = g.getImageData(0, 0, T, T); for (let q = 0; q < T * T; q++) im.data[q * 4 + 3] = 255 * mk[q]; nucleo.getContext("2d").putImageData(im, 0, 0); }
+  const mica = micaA ? [micaA, micaB].map(im => { const c2 = document.createElement("canvas"); c2.width = c2.height = T; c2.getContext("2d").putImageData(im, 0, 0); return c2; }) : [];
+  return { T, cuerpo: cv, nucleo, mica, destellos, facetas };
+}
 // Símbolos del Dado Legendario: los mismos vectores de la app (res/drawable heptagrama, yingyang y mega), teñidos con la tinta.
 const SIMBOLOS = {"heptagrama":{"w":25.281,"h":25.276,"p":[["m12.879,0.626c-0.231,-0 -0.463,0.005 -0.699,0.016 -1.213,0.053 -2.497,0.143 -3.701,0.541 -4.375,1.453 -7.437,5.455 -7.801,10.192 -0.305,3.956 0.819,6.537 1.516,7.723 2.015,3.425 6.099,5.556 10.657,5.556 4.469,-0 8.276,-2.035 10.175,-5.44 1.032,-1.845 1.625,-4.184 1.631,-6.416C24.665,9.16 23.504,6.072 21.3,3.866 19.187,1.746 16.275,0.626 12.879,0.626m-0.028,24.651c-4.779,-0 -9.071,-2.244 -11.197,-5.861 -1.267,-2.156 -1.837,-5.029 -1.601,-8.088 0.385,-4.991 3.615,-9.207 8.229,-10.737 1.281,-0.427 2.613,-0.516 3.871,-0.573 3.891,-0.172 7.207,1.019 9.591,3.408 2.324,2.327 3.548,5.568 3.539,9.376 -0.004,2.335 -0.629,4.783 -1.708,6.72 -2.015,3.604 -6.021,5.756 -10.723,5.756","nonZero","#FF000000"],["M5.538,4.853C7.22,5.547 8.616,6.527 10.326,7.191 10.77,5.555 11.158,3.868 11.551,2.181 8.924,2.449 6.95,3.372 5.538,4.853","evenOdd","#FF000000"],["M15.001,7.415C16.936,6.864 18.348,5.787 20.233,5.188 18.816,3.488 16.776,2.411 13.888,2.181 14.165,4.02 14.724,5.576 15.001,7.415","evenOdd","#FF000000"],["M11.772,9.084C12.279,8.7 13.012,8.543 13.553,8.193 13.259,6.965 13.064,5.64 12.664,4.519 12.487,6.088 11.711,7.648 11.772,9.084","evenOdd","#FF000000"],["M2.198,13.314C3.748,12.932 5.632,11.929 7.098,11.089 5.966,9.732 5.071,8.14 3.867,6.857 2.806,8.505 2.2,10.609 2.198,13.314","evenOdd","#FF000000"],["M9.435,11.198C9.472,10.31 9.877,9.786 9.88,8.862 8.595,8.365 7.515,7.665 6.317,7.078 7.315,8.494 8.2,10.021 9.435,11.198","evenOdd","#FF000000"],["M18.341,11.31C19.921,12.069 21.444,12.884 23.017,13.649 23.297,11.132 22.688,8.565 21.57,7.08 20.613,8.609 19.258,9.74 18.341,11.31","evenOdd","#FF000000"],["M14.889,9.529C15.533,9.812 16.077,10.199 16.783,10.42 17.549,9.479 18.692,8.32 19.121,7.415 17.824,8.232 16.127,8.649 14.889,9.529","evenOdd","#FF000000"],["M14.111,14.094C15.539,12.666 14.325,10.3 12.217,10.754 9.004,11.448 11.833,16.37 14.111,14.094","evenOdd","#FF000000"],["M16.672,14.428C17.97,14.354 19.566,14.576 20.68,14.317 19.084,13.649 17.648,12.82 16.114,12.09 16.314,12.854 16.461,13.676 16.672,14.428","evenOdd","#FF000000"],["m8.209,12.646c-1.488,0.591 -2.977,1.179 -4.229,2.004 1.735,-0.195 3.876,0.02 5.565,-0.223C9.029,13.905 8.68,13.216 8.209,12.646","evenOdd","#FF000000"],["M13.553,17.1C14.597,18.396 15.5,19.829 16.56,21.108 15.98,19.165 15.793,16.828 15.001,15.096 14.647,15.892 13.924,16.321 13.553,17.1","evenOdd","#FF000000"],["M17.117,16.098C17.477,18.002 17.964,19.778 18.341,21.664 20.421,20.442 21.904,18.622 22.573,15.988 20.657,15.929 19.058,16.182 17.117,16.098","evenOdd","#FF000000"],["M2.755,16.321C3.696,18.497 4.866,20.444 6.984,21.441 7.215,19.52 7.876,18.028 8.099,16.098 6.247,16.104 4.33,16.04 2.755,16.321","evenOdd","#FF000000"],["M9.1,19.994C10.101,18.659 11.188,17.407 12.217,16.098L9.88,16.098C9.667,17.369 9.105,18.885 9.1,19.994","evenOdd","#FF000000"],["M9.1,22.555C10.86,23.122 13.365,23.261 15.447,22.889 14.839,21.417 13.4,19.818 12.328,18.435 11.313,19.87 10.075,21.081 9.1,22.555","evenOdd","#FF000000"]]},"yingyang":{"w":25.28,"h":25.28,"p":[["m20.224,12.64c0,0.467 -0.165,0.865 -0.495,1.195 -0.331,0.332 -0.724,0.496 -1.18,0.496 -0.465,-0 -0.865,-0.164 -1.195,-0.496C17.024,13.505 16.86,13.107 16.86,12.64c0,-0.467 0.164,-0.865 0.495,-1.195 0.329,-0.332 0.729,-0.496 1.195,-0.496 0.467,-0 0.864,0.164 1.188,0.496C20.061,11.775 20.224,12.173 20.224,12.64m-11.804,-0c0,-0.467 -0.161,-0.865 -0.485,-1.195 -0.325,-0.332 -0.721,-0.496 -1.187,-0.496 -0.468,-0 -0.867,0.164 -1.197,0.496C5.221,11.775 5.056,12.173 5.056,12.64c0,0.467 0.165,0.865 0.495,1.195 0.331,0.332 0.729,0.496 1.197,0.496 0.453,-0 0.848,-0.167 1.177,-0.503 0.329,-0.336 0.495,-0.732 0.495,-1.188m4.22,-0.205 l0.016,0.411c0.08,1.628 0.681,2.983 1.803,4.064 1.123,1.083 2.485,1.624 4.091,1.624 1.663,-0 3.061,-0.585 4.195,-1.752 1.132,-1.167 1.699,-2.611 1.699,-4.329 0,-3.167 -1.164,-5.893 -3.493,-8.181 -2.328,-2.289 -5.099,-3.435 -8.309,-3.435 -3.291,-0 -6.032,1.097 -8.224,3.289 -2.193,2.192 -3.387,5.032 -3.579,8.515 0.249,-1.935 0.876,-3.405 1.879,-4.408 1.001,-1.001 2.347,-1.503 4.032,-1.503 1.605,-0 2.965,0.545 4.081,1.633 1.116,1.085 1.719,2.444 1.811,4.072M25.28,12.64c0,3.496 -1.232,6.476 -3.697,8.941 -2.467,2.467 -5.445,3.699 -8.943,3.699 -3.496,-0 -6.476,-1.232 -8.943,-3.699 -2.465,-2.465 -3.697,-5.445 -3.697,-8.941 0,-3.496 1.232,-6.475 3.697,-8.941 2.467,-2.465 5.447,-3.699 8.943,-3.699 3.497,-0 6.476,1.233 8.943,3.699C24.048,6.165 25.28,9.144 25.28,12.64","nonZero","#FF000000"]]},"mega":{"w":27.201,"h":18.193,"p":[["m25.089,1.633c-0.387,-0.221 -0.864,-0.223 -1.251,0.003l-10.16,5.889 -10.16,-5.889c-0.387,-0.224 -0.864,-0.225 -1.251,-0.003 -0.388,0.224 -0.627,0.639 -0.627,1.084l0,12.584c0,0.445 0.236,0.856 0.617,1.08 0.195,0.113 0.413,0.171 0.635,0.171 0.209,-0 0.419,-0.052 0.609,-0.159l6.723,-3.751c0.4,-0.224 0.647,-0.652 0.64,-1.112 -0.008,-0.463 -0.268,-0.88 -0.677,-1.092l-2.423,-1.251c-0.613,-0.317 -1.368,-0.077 -1.685,0.537 -0.317,0.615 -0.076,1.369 0.537,1.685l0.353,0.184 -2.828,1.577l0,-8.284l8.909,5.165c0.012,0.005 0.027,0.011 0.043,0.019 0.037,0.02 0.076,0.035 0.113,0.052 0.039,0.015 0.076,0.031 0.116,0.041 0.037,0.012 0.075,0.019 0.112,0.025 0.041,0.011 0.083,0.017 0.125,0.021 0.039,0.005 0.077,0.005 0.117,0.005 0.041,-0 0.079,-0 0.119,-0.005 0.041,-0.004 0.083,-0.011 0.124,-0.021 0.039,-0.007 0.076,-0.013 0.113,-0.025 0.039,-0.011 0.077,-0.027 0.116,-0.041 0.037,-0.017 0.076,-0.032 0.113,-0.052 0.015,-0.008 0.028,-0.013 0.043,-0.019l8.909,-5.165l0,8.284l-2.829,-1.577 0.353,-0.184c0.613,-0.316 0.855,-1.071 0.539,-1.685 -0.319,-0.615 -1.072,-0.855 -1.685,-0.537L17.169,10.439c-0.409,0.212 -0.668,0.629 -0.676,1.092 -0.008,0.46 0.237,0.888 0.64,1.112l6.723,3.751c0.191,0.107 0.4,0.159 0.609,0.159 0.219,-0 0.437,-0.057 0.635,-0.171 0.381,-0.224 0.616,-0.635 0.616,-1.08l0,-12.584C25.716,2.272 25.479,1.857 25.089,1.633","nonZero","#FF000000"],["m13.592,11.908 l9.729,5.384c0.663,0.369 1.517,0.361 2.175,-0.024 0.665,-0.392 1.08,-1.116 1.08,-1.888L26.576,2.796C26.576,2.016 26.156,1.288 25.48,0.897 24.84,0.531 23.924,0.532 23.289,0.903L13.601,6.519 3.911,0.903C3.273,0.532 2.361,0.531 1.721,0.897 1.045,1.288 0.625,2.016 0.625,2.796l0,12.584c0,0.772 0.413,1.496 1.08,1.887 0.624,0.367 1.544,0.377 2.175,0.025zM24.388,18.193c-0.481,-0 -0.955,-0.123 -1.372,-0.356L13.592,12.621 4.183,17.837c-0.821,0.461 -1.977,0.449 -2.793,-0.032 -0.857,-0.503 -1.389,-1.432 -1.389,-2.425l0,-12.584c0,-1.003 0.54,-1.936 1.407,-2.437 0.831,-0.479 1.991,-0.479 2.819,0.003L13.601,5.796 22.975,0.361c0.824,-0.48 1.987,-0.481 2.816,-0.004 0.872,0.503 1.411,1.436 1.411,2.439l0,12.584c0,0.993 -0.532,1.923 -1.389,2.427 -0.431,0.253 -0.923,0.387 -1.424,0.387","nonZero","#FF000000"]]}};
 
-// ---------- Dibujo ----------
+// ---------- Dibujo: un solo dado en 3D, como el ícono de la app (IconoDado3D + PintorV2) ----------
+// Cámara con perspectiva desde (0, 6, 5), la del ícono, a la misma distancia relativa al tamaño de cada dado; luz fija (LUZ de la app).
+// La orientación del dado es una matriz de giro: se cambia arrastrando o con «Girar solo».
 const lienzo = $("lienzo"), ctx = lienzo.getContext("2d"); let dpr = 1;
 const ajustar = () => { dpr = Math.min(3, window.devicePixelRatio || 1); lienzo.width = W * dpr; lienzo.height = H * dpr; };
 const camino = pts => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); };
 const fuente = px => TIPOS.find(t => t[0] === st.numeros.tipografia)[2].replace("VAR", px);
-// Transformaciones afines de la cara canónica (triángulo equilátero o cuadrado) a la cara en pantalla: una por cada giro posible, sin espejar.
-function afinesCara(c, canons) {
-  const P = c.pts, n = P.length, cands = [];
-  for (const canon of canons) for (let r = 0; r < n; r++) for (const dir of [1, -1]) {
-    const idx = [0, 1, 2].map(k => ((r + dir * k) % n + n) % n), [p0, p1, p2] = idx.map(i => P[i]), [q0, q1, q2] = canon;
-    const ux = q1[0] - q0[0], uy = q1[1] - q0[1], vx = q2[0] - q0[0], vy = q2[1] - q0[1], dq = ux * vy - uy * vx;
-    const sx = p1[0] - p0[0], sy = p1[1] - p0[1], tx = p2[0] - p0[0], ty2 = p2[1] - p0[1];
-    const a = (sx * vy - tx * uy) / dq, cc = (tx * ux - sx * vx) / dq, b = (sy * vy - ty2 * uy) / dq, d = (ty2 * ux - sy * vx) / dq;
-    const e = p0[0] - a * q0[0] - cc * q0[1], f = p0[1] - b * q0[0] - d * q0[1];
-    if (a * d - b * cc > 0) cands.push([a, b, cc, d, e, f]);
-  }
-  return cands;
+const LUZ = norm([-0.35, 1, 0.45]);
+const RADIO_CM = { d4: 1.45, d6: 1.30, d8: 1.30, d10: 1.30, "d%": 1.30, d12: 1.40, dL: 1.45, d20: 1.45, dF: 1.30 }; // Poliedros.radioCm
+const CAM = (() => { const adelante = norm([0, -6, -5]), derecha = norm(v3x(adelante, [0, 1, 0])); return { adelante, derecha, arriba: v3x(derecha, adelante) }; })();
+const ojo = clave => v3m(CAM.adelante, -Math.hypot(6, 5) / RADIO_CM[clave]); // el ojo, en radios del dado
+function proyectar(p, O) { const d = v3s(p, O), z = Math.max(0.1, dot(d, CAM.adelante)), D = v3l(O), esc = 0.40 * W * Math.sqrt(D * D - 1); // la esfera del dado ocupa el 80 % de la mesa
+  return [W / 2 + esc * dot(d, CAM.derecha) / z, H / 2 - esc * dot(d, CAM.arriba) / z]; }
+// Giros: matrices de 3 × 3 por filas.
+const girarEje = (e, a) => { const [x, y, z] = norm(e), c = Math.cos(a), s = Math.sin(a), t = 1 - c;
+  return [[t * x * x + c, t * x * y - s * z, t * x * z + s * y], [t * x * y + s * z, t * y * y + c, t * y * z - s * x], [t * x * z - s * y, t * y * z + s * x, t * z * z + c]]; };
+const mulM = (A, B) => A.map(f => [0, 1, 2].map(j => f[0] * B[0][j] + f[1] * B[1][j] + f[2] * B[2][j]));
+const aplicar = (R, v) => R.map(f => dot(f, v));
+const ortonormal = R => { const a = norm(R.map(f => f[0])), b0 = R.map(f => f[1]), b = norm(v3s(b0, v3m(a, dot(a, b0)))), c = v3x(a, b); return [0, 1, 2].map(i => [a[i], b[i], c[i]]); };
+// Orientación de partida: la cara del número más alto mirando a la cámara, derecha, y el dado girado un poco para que se vean las caras vecinas.
+function giroInicial(clave) {
+  const vals = VALORES[clave], m = malla(clave).marcos[vals.indexOf(Math.max(...vals))], vista = v3m(CAM.adelante, -1);
+  const L = [m.derecha, m.arriba, m.n], Wm = [CAM.derecha, CAM.arriba, vista];
+  const R = [0, 1, 2].map(i => [0, 1, 2].map(j => Wm[0][i] * L[0][j] + Wm[1][i] * L[1][j] + Wm[2][i] * L[2][j]));
+  return mulM(girarEje(CAM.derecha, -0.32), mulM(girarEje(CAM.arriba, 0.42), R));
 }
-// Silueta real de la cifra (con la raya del 6 y el 9 y el trazo), en unidades de la cara canónica a tamaño de fuente 100 y centrada como se dibuja:
-// por cada fila de píxeles, el punto de tinta de más a la izquierda y el de más a la derecha (la cara es convexa, con eso alcanza).
-const cacheTinta = {}, conRaya = n => (n === 6 || n === 9) && st.numeros.tipografia !== "ROMANA"; // VI y IX no se confunden: sin raya
-// Raya del 6 y el 9: fina y sutil, debajo de la cifra y del ancho de la cifra; no entra en el cálculo de tamaño.
-function rayaNumero(w100, des100, px) { const k = px / 100, h = Math.max(0.8, 3.4 * k), w = Math.min(44, w100 * 0.62) * k; return [-w / 2, (6 + des100 + 8) * k - h / 2, w, h]; }
-function tintaNumero(txt, raya) {
-  const tz = st.numeros.trazo ?? 0.5, k = 100 / 92, dT = (tz - 0.5) * 2 * (tz < 0.5 ? 3 : 5) * k, hR = Math.max(1.5 * k, 7 * k + 2 * dT);
-  ctx.save(); ctx.font = fuente(100); ctx.textBaseline = "middle"; const m = ctx.measureText(txt); ctx.restore();
-  const key = [st.numeros.tipografia, tz, txt, raya, m.width.toFixed(2)].join("|"); if (cacheTinta[key]) return cacheTinta[key];
-  const S = 2, Wl = Math.ceil(m.width + 120), Hl = 260, oc = document.createElement("canvas"); oc.width = Wl * S; oc.height = Hl * S;
-  const g = oc.getContext("2d"); g.setTransform(S, 0, 0, S, Wl * S / 2, Hl * S / 2); g.font = fuente(100); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = g.strokeStyle = "#000";
-  g.translate(0, -(6 + ((m.actualBoundingBoxDescent || 32) - (m.actualBoundingBoxAscent || 40)) / 2)); g.fillText(txt, 0, 6 * k);
-  if (dT > 0.05) { g.lineWidth = 2 * dT; g.lineJoin = "round"; g.strokeText(txt, 0, 6 * k); }
-  if (raya) g.fillRect(...rayaNumero(m.width, m.actualBoundingBoxDescent || 32, 100));
-  const px = g.getImageData(0, 0, oc.width, oc.height).data, pts = [];
-  for (let y = 0; y < oc.height; y++) { let l = -1, r = -1; for (let x = 0; x < oc.width; x++) if (px[(y * oc.width + x) * 4 + 3] > 60) { if (l < 0) l = x; r = x; }
-    if (l >= 0) { const Y = (y + 0.5) / S - Hl / 2; pts.push([l / S - Wl / 2, Y], [(r + 1) / S - Wl / 2, Y]); } }
-  return (cacheTinta[key] = pts.length ? pts : [[-30, -40], [30, 40]]);
+let giro = null; // orientación actual (se arma al elegir el dado)
+// Transformación afín que lleva un cuadrado de ±k del plano de una cara a la pantalla: la derivada de la proyección en el centro.
+// La app usa la homografía de los cuatro vértices; con la perspectiva del ícono la diferencia en una cara es de décimas de píxel.
+function afin(ce, der, arr, s, k, O) {
+  const e = 1e-3, p = proyectar(ce, O), du = [0, 1].map(q => (proyectar(v3a(ce, v3m(der, e)), O)[q] - proyectar(v3s(ce, v3m(der, e)), O)[q]) / (2 * e)),
+    dv = [0, 1].map(q => (proyectar(v3a(ce, v3m(arr, e)), O)[q] - proyectar(v3s(ce, v3m(arr, e)), O)[q]) / (2 * e)), f = s / k;
+  return [du[0] * f, du[1] * f, -dv[0] * f, -dv[1] * f, p[0], p[1]];
 }
-// Escala máxima con la que los puntos entran en el polígono convexo dejando el margen (de cualquier sentido de giro).
-function escalaQueEntra(pts, poli, marg) {
-  let s = 8; if (poli.reduce((a, p, i) => { const q = poli[(i + 1) % poli.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) < 0) poli = poli.slice().reverse();
-  poli.forEach((p, i) => { const q = poli[(i + 1) % poli.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / L, ny = (q[0] - p[0]) / L, c0 = -(nx * p[0] + ny * p[1]);
-    pts.forEach(([x, y]) => { const v = nx * x + ny * y; if (v < 0) s = Math.min(s, (c0 - marg) / -v); }); });
-  return Math.max(0, s);
+const ponerM = M => ctx.setTransform(dpr * M[0], dpr * M[1], dpr * M[2], dpr * M[3], dpr * M[4], dpr * M[5]);
+// Texturas: una por cara, en el caché hasta que cambia el diseño. Mientras se arrastra una perilla las caras nuevas salen en baja (48 px)
+// y a los 180 ms se regeneran en alta (128 px, la de la app), unas pocas por cuadro.
+let texs = new Map(), firmaTex = "", ultimoCambio = 0, repintar = 0;
+function texturaCara(clave, i, pres) {
+  const k = clave + "|" + i, alta = texs.get(k + "|A"); if (alta) return alta;
+  const ahora = performance.now();
+  if (ahora - ultimoCambio > 180 && ahora < pres.hasta) { const t = generarCara(clave, i, T_ALTA); texs.set(k + "|A", t); return t; }
+  pres.faltan = true; let baja = texs.get(k + "|B"); if (!baja) { baja = generarCara(clave, i, T_BAJA); texs.set(k + "|B", baja); } return baja;
 }
-// SkinV2 numeros.tamano y numeros.margen: un solo tamaño para todos los números del dado, con la regla de la app (PintorV2.tamanoNumeros;
-// decisión de Lucas, 03/12: el laboratorio muestra lo mismo que la app). La media diagonal de la caja de tinta de cada etiqueta posible tiene
-// que entrar en 50·(1 − lerp(0,03; 0,45; margen)) − borde de un cuadrado de ±50 que cubre el círculo inscrito de la cara, y manda la que menos
-// entra. En el d6 la cifra llega como mucho al 62 % del lado (28/11). El d4 se mide con el «4» y en un cuadrado propio por vértice.
-// Unidades del laboratorio: radio inscrito de la cara = 100 (en la app es 50), por eso el tamaño se multiplica por 2.
-function tamanoNumeros(clave) {
-  const canons = clave === "d20" ? [[[0, -200], [173.2, 100], [-173.2, 100]], [[0, 200], [-173.2, -100], [173.2, -100]]] : [[[-100, -100], [100, -100], [100, 100], [-100, 100]]]; // triángulo con punta arriba y abajo
-  const tN = st.numeros.tamano ?? 0.18, gC = st.numeros.contornoGrosor ?? (st.numeros.contorno ? 0.5 : 0), marg = lerp(3, 45, st.numeros.margen ?? 0.2) + 11 * gC; // el borde también tiene que entrar
-  const disp = 50 * (1 - lerp(0.03, 0.45, st.numeros.margen ?? 0.2)) - 11 * gC * 0.5, etqs = clave === "d4" ? ["4"] : (VALORES[clave] || []).map(v => etiqueta(clave, v)).filter(Boolean);
-  ctx.save(); ctx.font = fuente(100); let sMin = Infinity;
-  for (const e of etqs) { const m = ctx.measureText(e), w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+// Tamaño de los números (PintorV2.tamanoNumeros), en unidades del cuadrado de ±50 que cubre el círculo inscrito de la cara: se mide cada
+// etiqueta posible y manda la que menos entra con el margen y el borde. En el d6 la cifra llega como mucho al 62 % del lado (28/11).
+const factorTamano = t => t <= 0.18 ? lerp(0.42, 0.58, t / 0.18) : lerp(0.58, 1, (t - 0.18) / 0.82);
+function tamanoNumeros(clave, grosor) {
+  const n = st.numeros, disp = 50 * (1 - lerp(0.03, 0.45, n.margen ?? 0.2)) - 11 * grosor * 0.5; let sMin = Infinity;
+  ctx.save(); ctx.font = fuente(100);
+  for (let i = 0; i < VALORES[clave].length; i++) { const e = etiquetaCara(clave, i).replace(/\.$/, ""); if (!e) continue;
+    const m = ctx.measureText(e), w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
     let s = 100 * disp / Math.max(1, Math.hypot(w, h) / 2); if (clave === "d6") s = Math.min(s, 100 * 62 / Math.max(1, h)); sMin = Math.min(sMin, s); }
-  ctx.restore(); if (!isFinite(sMin)) sMin = 100;
-  const factor = tN <= 0.18 ? lerp(0.42, 0.58, tN / 0.18) : lerp(0.58, 1, (tN - 0.18) / 0.82); let px = 2 * sMin * factor;
-  // d4 (app, 62bcdf2): no mide la cara. Alto de la cifra = 22 % de la arista (2√6 inradios) a tamaño de siempre, con tope en el 30 %, en el cuadrado
-  // de inradio·0,42 junto a cada vértice; la fuente sale del alto de la caja del «4» a 100 px.
-  if (clave === "d4") { ctx.save(); ctx.font = fuente(100); const m4 = ctx.measureText("4"), h4 = Math.max(1, m4.actualBoundingBoxAscent + m4.actualBoundingBoxDescent); ctx.restore();
-    const alto = 2 * Math.sqrt(6) * Math.min(0.30, 0.22 * factor / 0.58); px = 2 * 100 * (alto / (0.42 / 50)) / h4; }
-  (window.__numPx = window.__numPx || {})[clave] = px;
-  const apoyos = canons; // decisión de Lucas (28/11): el número siempre alineado con los bordes de la cara, nunca en diagonal
-  // Tolerancia al estiramiento y al sesgo [estiramiento, sesgo, peso]: el d6 está dibujado como un cubo isométrico de verdad, así que su afín es la
-  // perspectiva real y se tolera entera; el d20 es un dibujo plano (sus caras no salen de proyectar un icosaedro) y se le castiga más.
-  const tol = clave === "d20" ? [1.3, 0.15, 1.5] : [1.75, 0.5, 1];
-  return { canons: apoyos, tN, marg, px, tol, soloAfin: clave === "d6" || clave === "dF" }; // el d6 (y el dF, que usa su cubo) es un cubo isométrico real: el número se apoya plano en la cara, con su perspectiva
+  ctx.restore(); return (isFinite(sMin) ? sMin : 50) * factorTamano(n.tamano ?? 0.18);
 }
-// Cómo se apoya el número en la cara. La afín pura deja el número en la perspectiva de la cara: en las caras del d6 es la vista isométrica de un
-// cubo real (trazos verticales y base inclinada, estiramiento 1,73 y sesgo 0,5), pero en las caras angostas del d20 llega a estirar 2,3 veces y a
-// torcer el número 40°. Para cada giro posible se mezcla la afín con la similitud más cercana (mismo giro y misma área, sin sesgo ni estiramiento)
-// y se elige la combinación más natural: el eje de la cifra lo más vertical posible, con castigo al estiramiento y al sesgo que pasan la tolerancia
-// del dado (en el d6, la del cubo isométrico: sus caras laterales quedan igual), y siempre con toda la silueta adentro de la cara y con el margen. Si la mezcla no entra a tamaño completo puede
-// achicarse hasta un 12 % (es el escorzo de esa cara), con castigo para que solo lo haga cuando gana mucho en naturalidad.
-function apoyoNumero(c, num, txt, raya) {
-  const pts = tintaNumero(txt, false).map(([x, y]) => [x * num.px / 100, y * num.px / 100]); // la raya tampoco achica la cara del 6/9
-  let mejor = null, resp = null;
-  for (const A of afinesCara(c, num.canons)) {
-    const [a, b, cc, d, e, f] = A, det = a * d - b * cc, phi = Math.atan2(b - cc, a + d), sc = Math.sqrt(det), S = [sc * Math.cos(phi), sc * Math.sin(phi), -sc * Math.sin(phi), sc * Math.cos(phi)];
-    for (let i = 0; i <= (num.soloAfin ? 0 : 10); i++) { const k = i / 10;
-      const M0 = [lerp(a, S[0], k), lerp(b, S[1], k), lerp(cc, S[2], k), lerp(d, S[3], k)], D0 = M0[0] * M0[3] - M0[1] * M0[2];
-      const inv = ([x, y]) => { const X = x - e, Y = y - f; return [(M0[3] * X - M0[2] * Y) / D0, (-M0[1] * X + M0[0] * Y) / D0]; };
-      if (!resp) resp = [...M0, e, f]; // respaldo si nada entra (no debería pasar: el tamaño se midió en la cara canónica)
-      const sigma = Math.min(1, escalaQueEntra(pts, c.pts.map(inv), num.marg - 0.5)); if (sigma < 0.88) continue;
-      const M = [M0[0] * sigma, M0[1] * sigma, M0[2] * sigma, M0[3] * sigma, e, f];
-      const T = M0[0] ** 2 + M0[1] ** 2 + M0[2] ** 2 + M0[3] ** 2, r = Math.sqrt(Math.max(0, T * T - 4 * D0 * D0)), rho = Math.sqrt((T + r) / Math.max(1e-9, T - r));
-      const ang = Math.acos(clamp(M0[3] / Math.hypot(M0[2], M0[3]), -1, 1)), sesgo = Math.abs(M0[0] * M0[2] + M0[1] * M0[3]) / (Math.hypot(M0[0], M0[1]) * Math.hypot(M0[2], M0[3]));
-      const costo = ang + num.tol[2] * (Math.max(0, Math.log(rho / num.tol[0])) + Math.max(0, sesgo - num.tol[1])) + 1.5 * (1 - sigma) + 0.02 * k;
-      if (!mejor || costo < mejor.costo - 1e-6) mejor = { M, costo, k, sigma };
-    }
+// d4 (PintorV2.tamanoD4; Lucas eligió esta regla el 03/12): la cifra mide el 22 % de la arista a tamaño de siempre, con tope en el 30 %,
+// en el cuadrado de ±50 que cubre inradio·0,42 junto a cada vértice. No mide la cara ni el margen.
+function tamanoD4() { ctx.save(); ctx.font = fuente(100); const m = ctx.measureText("4"), h4 = Math.max(1, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent); ctx.restore();
+  const alto = 2 * Math.sqrt(6) * Math.min(0.30, 0.22 * factorTamano(st.numeros.tamano ?? 0.18) / 0.58); return 100 * (alto / (0.42 / 50)) / h4; }
+// Distancia del centro de la cara a su arista más cercana (en la cometa del d10 y el d% es menos que la mitad de una arista).
+const radioInscrito = (P, ce) => Math.min(...P.map((a, k) => { const e = norm(v3s(P[(k + 1) % P.length], a)), d = v3s(ce, a); return v3l(v3s(d, v3m(e, dot(d, e)))); }));
+// Una cifra (PintorV2.pintarCifra): centrada por su caja de tinta, raya fina debajo del 6 y el 9, borde solo si se pide, trazo, tinta metálica y resplandor.
+function pintarCifra(M, etq, px, rel, grosor, contorno, brillo, colBrillo) {
+  const n = st.numeros, raya = etq.endsWith("."), cifra = raya ? etq.slice(0, -1) : etq, tz = n.trazo ?? 0.5, metal = n.metal || 0;
+  ctx.save(); ponerM(M); ctx.font = fuente(px); ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
+  const mm = ctx.measureText(cifra), top = -mm.actualBoundingBoxAscent, bot = mm.actualBoundingBoxDescent, y = -(top + bot) / 2, k = px / 92, kk = px / 100;
+  const rR = raya ? (() => { const alto = Math.max(0.8, 3.4 * kk), ancho = Math.min(44 * kk, 0.62 * mm.width), medio = y + bot + 8 * kk; return [-ancho / 2, medio - alto / 2, ancho, alto]; })() : null;
+  const dT = (tz - 0.5) * 2 * (tz < 0.5 ? 3 : 5) * k, esc = Math.max(Math.hypot(M[0], M[1]), Math.hypot(M[2], M[3])) * dpr;
+  if (grosor > 0.01) { const lw = grosor * 22 * k + Math.max(0, 2 * dT); if (lw > 0.3) { ctx.lineWidth = lw; ctx.strokeStyle = contorno || legible(rel); ctx.strokeText(cifra, 0, y); if (rR) ctx.strokeRect(...rR); } }
+  const pintura = g => { if (metal <= 0.01) return rel; const q = 55 * k, gr = g.createLinearGradient(-q, -q, q, q); // tinta metálica: reflejo de un lado y sombra en el surco
+    gr.addColorStop(0, mix(rel, "#FFFFFF", metal * 0.7)); gr.addColorStop(0.4, rel); gr.addColorStop(0.72, mix(rel, "#000000", metal * 0.4)); gr.addColorStop(1, mix(rel, "#FFFFFF", metal * 0.25)); return gr; };
+  const sombra = (g, e) => { if (brillo > 0.3) { g.shadowColor = colBrillo; g.shadowBlur = 1.15 * 24 * brillo * k * e; } }; // setShadowLayer de Android: el blur del lienzo no sigue la transformación
+  if (dT < -0.05) { // trazo fino: la cifra va en una capa aparte y se le come el borde (destination-out)
+    const pad = 12 * k + (brillo > 0.3 ? 30 * k : 0), wL = mm.width + 2 * pad, y0 = y + top - pad, hL = bot - top + 2 * pad + 20 * k, oc = document.createElement("canvas");
+    oc.width = Math.max(1, Math.ceil(wL * esc)); oc.height = Math.max(1, Math.ceil(hL * esc)); const og = oc.getContext("2d");
+    og.setTransform(esc, 0, 0, esc, wL / 2 * esc, -y0 * esc); og.font = ctx.font; og.textAlign = "center"; og.textBaseline = "alphabetic"; og.fillStyle = pintura(og); sombra(og, esc);
+    og.fillText(cifra, 0, y); og.shadowColor = "transparent"; og.globalCompositeOperation = "destination-out"; og.lineWidth = -2 * dT; og.lineJoin = "round"; og.strokeText(cifra, 0, y);
+    og.globalCompositeOperation = "source-over"; if (rR) og.fillRect(...rR);
+    ctx.drawImage(oc, -wL / 2, y0, wL, hL);
+  } else {
+    ctx.fillStyle = pintura(ctx); sombra(ctx, esc); ctx.fillText(cifra, 0, y); ctx.shadowColor = "transparent";
+    if (dT > 0.05) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 2 * dT; ctx.strokeText(cifra, 0, y); }
+    if (rR) ctx.fillRect(...rR);
   }
-  apoyoNumero.ultimo = mejor; // para revisar desde la consola: mezcla k y achique sigma elegidos
-  return mejor ? mejor.M : resp;
+  ctx.restore();
 }
-function dibujarDado(caras, clave) {
-  const num = tamanoNumeros(clave);
-  const th = ui.luz * Math.PI / 180, L = norm([0.65 * Math.cos(th), 0.65 * Math.sin(th), 0.8]), cb = st.cuerpo, col = st.colores;
+function dibujarDado(clave) {
+  const ma = malla(clave), { vs, caras } = ma, O = ojo(clave), vals = VALORES[clave], maxV = Math.max(...vals), cb = st.cuerpo, col = st.colores, n0 = st.numeros;
   const esm = cb.esmerilado || 0, arista0 = col.aristas ?? mix(col.cuerpo, "#000000", 0.45), arista = ui.especial ? "#FF1744" : esm > 0.01 ? mix(arista0, mix(col.cuerpo, "#FFFFFF", 0.55), esm * 0.6) : arista0;
-  const todos = caras.flatMap(c => c.pts), centro = [todos.reduce((a, p) => a + p[0], 0) / todos.length, todos.reduce((a, p) => a + p[1], 0) / todos.length], radio = Math.max(...todos.map(p => Math.hypot(p[0] - centro[0], p[1] - centro[1])));
-  if (cb.translucidez > 0.02) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const sil = caras.flatMap(c => c.pts);
-    const cx = sil.reduce((a, p) => a + p[0], 0) / sil.length, cy = sil.reduce((a, p) => a + p[1], 0) / sil.length;
-    caras.forEach(c => { camino(c.pts); ctx.fillStyle = mix("#000000", col.cuerpo, .28); ctx.fill(); });
-    ctx.strokeStyle = mix(col.cuerpo, "#FFFFFF", .35); ctx.globalAlpha = .4 * cb.translucidez; ctx.lineWidth = 1.2;
-    (caras.atras || caras.map(c => c.pts.map(p => [2 * cx - p[0], 2 * cy - p[1]]))).forEach(pts => { camino(pts); ctx.stroke(); }); ctx.restore(); } // aristas de atrás: las reales en los dados 3D, espejadas en el d20 y el d6 dibujados
-  caras.forEach(c => {
-    const dif = Math.max(0, dot(c.n, L)), luz = 0.32 + 0.68 * dif, dn = dot(c.n, L);
-    const spec = Math.max(0, dot(norm([2 * dn * c.n[0] - L[0], 2 * dn * c.n[1] - L[1], 2 * dn * c.n[2] - L[2]]), [0, 0, 1]));
-    const key = clave + c.idx; if (!tex[key]) tex[key] = texCara(c.idx + OFS[clave], c.alto, c, centro, radio);
-    const { c: img, flakes, mica, nucC } = tex[key];
-    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); camino(c.pts); ctx.clip();
-    ctx.setTransform(dpr * c.bx[0], dpr * c.bx[1], dpr * c.by[0], dpr * c.by[1], dpr * c.c[0], dpr * c.c[1]);
-    ctx.globalAlpha = 1 - cb.translucidez * 0.42; if (esm > 0.01) ctx.filter = `blur(${(esm * 1.4).toFixed(2)}px)`; ctx.drawImage(img, -c.ext, -c.ext, 2 * c.ext, 2 * c.ext); if (nucC) { ctx.globalAlpha = 1; ctx.drawImage(nucC, -c.ext, -c.ext, 2 * c.ext, 2 * c.ext); } ctx.filter = "none"; ctx.globalAlpha = 1;
-    const sombra = (1 - luz) * (1 - cb.brillo * 0.65) + cb.metal * 0.3 * (1 - dif);
-    ctx.fillStyle = `rgba(0,0,0,${clamp(sombra * 0.85)})`; ctx.fillRect(-c.ext * 1.25, -c.ext * 1.25, c.ext * 2.5, c.ext * 2.5);
-    if (esm > 0.01) { ctx.fillStyle = `rgba(255,255,255,${esm * (0.08 + 0.16 * dif)})`; ctx.fillRect(-c.ext * 1.25, -c.ext * 1.25, c.ext * 2.5, c.ext * 2.5); } // esmerilado: velo lechoso que difunde la luz
-    if (mica) { const ph = c.idx * 1.7 + (OFS[clave] ? 0.9 : 0); mica.forEach((m, i) => { const b = 0.5 + 0.5 * Math.cos(th * 2 - ph + i * 2.4); ctx.globalAlpha = clamp(st.vetas.nacar * (0.15 + 0.85 * b * b)); ctx.drawImage(m, -c.ext, -c.ext, 2 * c.ext, 2 * c.ext); }); ctx.globalAlpha = 1; } // mica nacarada: brilla sin sombra, según la luz
-    const luzB = (0.1 * Math.pow(spec, 24) + cb.translucidez * 0.6 * Math.pow(spec, 6)) * (1 - esm * 0.9) + cb.metal * 0.85 * Math.pow(spec, 12);
-    if (luzB > 0.01) { ctx.fillStyle = `rgba(255,255,255,${Math.min(0.9, luzB)})`; ctx.fillRect(-c.ext * 1.25, -c.ext * 1.25, c.ext * 2.5, c.ext * 2.5); }
-    if (cb.metal > 0.05) { const g = ctx.createLinearGradient(-c.ext, -c.ext, c.ext, c.ext); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.5, `rgba(255,255,255,${cb.metal * (.1 + .3 * Math.pow(spec, 4))})`); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(-c.ext * 1.25, -c.ext * 1.25, c.ext * 2.5, c.ext * 2.5); }
-    if (st.particulas.foil > 0.02) { const m = c.ext * 2 / T, brF = hexToRgb(mix(col.terciario, "#FFFFFF", 0.45)).join(","); flakes.forEach(f => { if (!f.foil) return; f.foil.forEach(fa => { const b = 0.5 + 0.5 * Math.cos(th * 2 - fa.fase + c.idx * 0.7), a = st.particulas.foil * 0.85 * Math.pow(b, 6); if (a < 0.03) return;
-      ctx.fillStyle = `rgba(${brF},${a})`; ctx.beginPath(); fa.tri.forEach((q, i) => { const X = q[0] * m - c.ext, Y = q[1] * m - c.ext; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.fill(); }); }); }
-    if (st.particulas.destello > 0.01) flakes.forEach(f => { if (f.foil) return; const b = 0.5 + 0.5 * Math.sin(f.fase + th * 3 + c.idx), a = st.particulas.destello * b * b * b; if (a < 0.04) return;
-      ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(f.x / T * 2 * c.ext - c.ext, f.y / T * 2 * c.ext - c.ext, f.rr / T * 2 * c.ext * 1.1, 0, 7); ctx.fill(); });
+  const anchoA = ui.especial ? 2.4 : 1.5, brilla = cb.brillo > 0.3 && !ui.especial, sec = col.secundario || col.cuerpo;
+  const grosor = n0.contornoGrosor ?? (n0.contorno ? 0.5 : 0), pxNum = clave === "d4" ? tamanoD4() : tamanoNumeros(clave, grosor), tN = n0.tamano ?? 0.18;
+  const V = vs.map(p => aplicar(giro, p)), P2 = V.map(p => proyectar(p, O));
+  const cara3 = caras.map(f => ({ n: aplicar(giro, f.n), ce: aplicar(giro, f.centro) })), mira = i => dot(v3s(O, cara3[i].ce), cara3[i].n) > 0;
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (cb.translucidez > 0.02) { // translúcido: primero las caras de atrás, oscuras, con sus aristas claras que se ven a través
+    const fondo = mix("#000000", col.cuerpo, 0.28), linea = mix(col.cuerpo, "#FFFFFF", 0.35);
+    caras.forEach((f, i) => { if (mira(i)) return; camino(f.v.map(j => P2[j])); ctx.fillStyle = fondo; ctx.fill(); ctx.globalAlpha = 0.4 * cb.translucidez; ctx.strokeStyle = linea; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = 1; }); }
+  ctx.restore();
+  const pres = { hasta: performance.now() + 40, faltan: false };
+  caras.forEach((f, i) => {
+    if (!mira(i)) return;
+    const { n, ce } = cara3[i], pts = f.v.map(j => P2[j]), vista = norm(v3s(O, ce)), medio = norm(v3a(LUZ, vista));
+    const dif = Math.max(0, dot(n, LUZ)), luz = 0.32 + 0.68 * dif, spec = Math.max(0, dot(n, medio)), th = dot(n, medio) * 4 + n[0] * 2 + n[2] * 3; // el «ángulo de la luz» cambia con cómo mira la cara
+    const cv = texturaCara(clave, i, pres), mc = ma.marcos[i], Tq = cv.T, MT = afin(ce, aplicar(giro, mc.derecha), aplicar(giro, mc.arriba), mc.radio, Tq / 2, O);
+    const enTextura = () => { ponerM(MT); ctx.translate(-Tq / 2, -Tq / 2); }, velo = (c, a) => { if (a <= 0.004) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = c; ctx.globalAlpha = clamp(a); ctx.fillRect(0, 0, lienzo.width, lienzo.height); ctx.globalAlpha = 1; };
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); camino(pts); ctx.clip();
+    // 1. Cuerpo (más transparente cuanto más translúcido) y núcleo opaco.
+    enTextura(); ctx.imageSmoothingQuality = "high"; ctx.globalAlpha = 1 - cb.translucidez * 0.42; ctx.drawImage(cv.cuerpo, 0, 0); ctx.globalAlpha = 1; if (cv.nucleo) ctx.drawImage(cv.nucleo, 0, 0);
+    // 2. Sombra según la luz (el brillo la levanta, el metal oscurece lo que no mira a la luz). 3. Esmerilado: velo lechoso.
+    velo("#000000", clamp(((1 - luz) * (1 - cb.brillo * 0.65) + cb.metal * 0.3 * (1 - dif)) * 0.85));
+    if (esm > 0.01) velo("#FFFFFF", esm * (0.08 + 0.16 * dif));
+    // 4. Mica nacarada: brilla sin sombra, según cómo mira la cara.
+    if (cv.mica.length) { enTextura(); cv.mica.forEach((mi, k) => { const b = 0.5 + 0.5 * Math.cos(th * 2 - i * 1.7 + k * 2.4); ctx.globalAlpha = clamp((st.vetas.nacar || 0) * (0.15 + 0.85 * b * b)); ctx.drawImage(mi, 0, 0); }); ctx.globalAlpha = 1; }
+    // 5. Reflejo: chico y fuerte en la resina, ancho en lo translúcido, metálico en el metal.
+    const luzB = (0.1 * Math.pow(spec, 60) + cb.translucidez * 0.6 * Math.pow(spec, 16)) * (1 - esm * 0.9) + cb.metal * 0.85 * Math.pow(spec, 30);
+    if (luzB > 0.01) velo("#FFFFFF", Math.min(0.9, luzB));
+    enTextura();
+    // 6. Brillo metálico: una franja clara en diagonal.
+    if (cb.metal > 0.05) { const g = ctx.createLinearGradient(0, 0, Tq, Tq); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, `rgba(255,255,255,${clamp(cb.metal * (0.1 + 0.3 * Math.pow(spec, 10)))})`); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(-Tq * 0.25, -Tq * 0.25, Tq * 1.5, Tq * 1.5); }
+    // 7. Foil: cada faceta se prende en su momento. 8. Destellos de la purpurina.
+    if ((st.particulas.foil || 0) > 0.02) { const brF = hexToRgb(mix(col.terciario || "#FFFFFF", "#FFFFFF", 0.45)).join(",");
+      cv.facetas.forEach(fa => { const b = 0.5 + 0.5 * Math.cos(th * 2 - fa.fase + i * 0.7), a = st.particulas.foil * 0.85 * Math.pow(b, 6); if (a < 0.03) return;
+        ctx.fillStyle = `rgba(${brF},${clamp(a)})`; ctx.beginPath(); fa.tri.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill(); }); }
+    if ((st.particulas.destello || 0) > 0.01) cv.destellos.forEach(dd => { const b = 0.5 + 0.5 * Math.sin(dd.fase + th * 3 + i), a = st.particulas.destello * b * b * b; if (a < 0.04) return;
+      ctx.fillStyle = `rgba(255,255,255,${clamp(a)})`; ctx.beginPath(); ctx.arc(dd.x, dd.y, dd.r * 1.1, 0, 7); ctx.fill(); });
     ctx.restore();
-    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); camino(c.pts); ctx.lineJoin = "round";
-    if (cb.brillo > 0.3 && !ui.especial) { ctx.shadowColor = col.secundario; ctx.shadowBlur = 12 * cb.brillo; ctx.strokeStyle = mix(arista, col.secundario, cb.brillo); } else ctx.strokeStyle = arista;
-    ctx.lineWidth = ui.especial ? 2.6 : 1.8; ctx.stroke(); ctx.restore();
-    const fondo = cb.bicolor && (c.idx + OFS[clave]) % 2 === 1 ? col.secundario : col.cuerpo;
-    const esMax = c.max ?? c.num === (clave === "d20" ? 20 : 6), nm = st.numeros.metal || 0;
-    if (c.sim) { // dL: el símbolo en vez del número, como en la app: lado de s·lerp(0,7; 0,95; tamaño) y el lado mayor del dibujo en 80 de ±50
-      const tin = col.tintaMax && esMax ? col.tintaMax : col.tinta, t0 = !st.numeros.forzarLegible || contraste(tin, fondo) >= 4.5 ? tin : legible(fondo);
-      const sm = SIMBOLOS[c.sim.nombre], M = c.sim.M, k = 160 * lerp(0.7, 0.95, num.tN) / Math.max(sm.w, sm.h);
-      ctx.save(); ctx.setTransform(dpr * M[0], dpr * M[1], dpr * M[2], dpr * M[3], dpr * M[4], dpr * M[5]); ctx.scale(k, k); ctx.translate(-sm.w / 2, -sm.h / 2);
-      ctx.fillStyle = cb.brillo > 0.3 ? t0 : mix(mix("#000000", t0, .7), t0, luz);
-      sm.p.forEach(([d, regla]) => { const p2 = (sm.cache = sm.cache || {})[d] || (sm.cache[d] = new Path2D(d)); ctx.fill(p2, regla === "evenOdd" ? "evenodd" : "nonzero"); });
-      ctx.restore(); return; }
-    // Etiquetas de la cara: el d4 lleva tres (una junto a cada vértice); el dF puede no llevar ninguna (la cara en blanco).
-    const etqs = c.etq || (c.txt !== undefined ? (c.txt ? [{ txt: c.txt, raya: false }] : []) : [{ txt: st.numeros.tipografia === "ROMANA" ? romano(c.num) : String(c.num), raya: conRaya(c.num) }]);
-    for (const e of etqs) {
-    const txt = e.txt;
-    const tin = col.tintaMax && (e.max ?? esMax) ? col.tintaMax : col.tinta;
-    const t0 = !st.numeros.forzarLegible || contraste(tin, fondo) >= 4.5 ? tin : legible(fondo);
-    const gC = st.numeros.contornoGrosor ?? (st.numeros.contorno ? 0.5 : 0), contorno = gC > 0.01 ? (col.contorno || legible(t0)) : null; // borde solo si se pide (sin borde automático); color propio o blanco/negro según la tinta
-    const M = e.M || apoyoNumero(c, num, txt, e.raya); ctx.save(); ctx.setTransform(dpr * M[0], dpr * M[1], dpr * M[2], dpr * M[3], dpr * M[4], dpr * M[5]);
-    // Mismo tamaño en todas las caras (calculado una vez por dado en la cara canónica) y número centrado en el centro de la cara.
-    const raya = e.raya, px = num.px, kpx = px / 92, f6 = clamp((num.tN - 0.18) / 0.82);
-    ctx.font = fuente(100); ctx.textBaseline = "middle"; const mm = ctx.measureText(txt), w100 = mm.width;
-    ctx.translate(0, -(6 + ((mm.actualBoundingBoxDescent || 32) - (mm.actualBoundingBoxAscent || 40)) / 2) * px / 100); // centro de la cifra sobre el centro de la cara
-    ctx.font = fuente(px);
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"; if (cb.brillo > 0.3) { ctx.shadowColor = col.secundario; ctx.shadowBlur = 24 * cb.brillo; }
-    // SkinV2 numeros.trazo (0,5 = trazo de la tipografía): por encima engorda la cifra (trazo del mismo color alrededor), por debajo la adelgaza (se le come el borde en un lienzo aparte).
-    const dT = ((st.numeros.trazo ?? 0.5) - 0.5) * 2 * (st.numeros.trazo < 0.5 ? 3 : 5) * kpx, ty = 6 * kpx, rR = rayaNumero(w100, mm.actualBoundingBoxDescent || 32, px);
-    // A tamaño grande el contorno automático se afina (hasta la mitad a tamaño 1): un número grande ya se lee y en las fotos la pintura no lleva borde grueso.
-    if (contorno) { const lw = gC * 22 * kpx + Math.max(0, 2 * dT); if (lw > 0.3) { ctx.lineWidth = lw; ctx.strokeStyle = contorno; ctx.lineJoin = "round"; ctx.strokeText(txt, 0, ty); if (raya) ctx.strokeRect(...rR); } }
-    const rel = cb.brillo > 0.3 ? t0 : mix(mix("#000000", t0, .7), t0, luz);
-    const pintura = g2 => { if (nm <= 0.01) return rel; const gx = Math.cos(th) * 55 * kpx, gy = Math.sin(th) * 55 * kpx, g = g2.createLinearGradient(gx, gy, -gx, -gy); // tinta metálica: reflejo del lado de la luz y sombra en el surco
-      g.addColorStop(0, mix(rel, "#FFFFFF", nm * 0.7)); g.addColorStop(0.4, rel); g.addColorStop(0.72, mix(rel, "#000000", nm * 0.4)); g.addColorStop(1, mix(rel, "#FFFFFF", nm * 0.25)); return g; };
-    if (dT < -0.05) { // trazo fino: la cifra se dibuja en un lienzo aparte y se le come el borde con destination-out
-      const esc = Math.hypot(M[0], M[1]) * dpr * 2, wL = w100 * px / 100 + 30 * kpx, hL = 160 * kpx, oc = document.createElement("canvas");
-      oc.width = Math.max(1, Math.ceil(wL * esc)); oc.height = Math.max(1, Math.ceil(hL * esc)); const og = oc.getContext("2d");
-      og.setTransform(esc, 0, 0, esc, wL / 2 * esc, hL / 2 * esc); og.font = ctx.font; og.textAlign = "center"; og.textBaseline = "middle"; og.fillStyle = pintura(og);
-      og.fillText(txt, 0, ty); og.globalCompositeOperation = "destination-out"; og.lineWidth = -2 * dT; og.lineJoin = "round"; og.strokeText(txt, 0, ty); og.globalCompositeOperation = "source-over";
-      if (raya) og.fillRect(...rR);
-      ctx.drawImage(oc, -wL / 2, -hL / 2, wL, hL);
-    } else {
-      ctx.fillStyle = pintura(ctx); ctx.fillText(txt, 0, ty);
-      if (dT > 0.05) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 2 * dT; ctx.lineJoin = "round"; ctx.strokeText(txt, 0, ty); }
-      if (raya) ctx.fillRect(...rR);
-    }
-    ctx.restore();
-    }
+    // 9. Aristas (con resplandor del color secundario si la ficha brilla).
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineJoin = "round"; ctx.lineCap = "round"; camino(pts);
+    if (brilla) { ctx.globalAlpha = 0.3 * cb.brillo; ctx.strokeStyle = sec; ctx.lineWidth = 6 * cb.brillo; ctx.stroke(); ctx.globalAlpha = 1; ctx.strokeStyle = mix(arista, sec, cb.brillo); } else ctx.strokeStyle = arista;
+    ctx.lineWidth = anchoA; ctx.stroke(); ctx.restore();
+    // 10. Número o símbolo.
+    const valor = vals[i], tinta0 = col.tintaMax && valor === maxV ? col.tintaMax : col.tinta, fondo = cb.bicolor && i % 2 === 1 ? sec : col.cuerpo;
+    const tinta = !n0.forzarLegible || contraste(tinta0, fondo) >= 4.5 ? tinta0 : legible(fondo), rel = cb.brillo > 0.3 ? tinta : mix(mix("#000000", tinta, 0.7), tinta, luz);
+    const Pw = f.v.map(j => V[j]), arriba = direccionArriba(Pw, ce), der = a => norm(v3x(a, n));
+    if (clave === "dL") { // símbolo del Dado Legendario: lado de radioInterno·lerp(0,7; 0,95; tamaño) y el lado mayor del dibujo en 80 de ±50
+      const sm = SIMBOLOS[valor <= 7 ? "heptagrama" : valor <= 9 ? "yingyang" : "mega"], rI = v3l(v3s(v3m(v3a(Pw[0], Pw[1]), 0.5), ce)), k = 80 / Math.max(sm.w, sm.h);
+      ctx.save(); ponerM(afin(ce, der(arriba), arriba, rI * lerp(0.7, 0.95, tN), 50, O)); ctx.scale(k, k); ctx.translate(-sm.w / 2, -sm.h / 2); ctx.fillStyle = rel;
+      sm.p.forEach(([d, regla]) => { const p2 = (sm.cache = sm.cache || {})[d] || (sm.cache[d] = new Path2D(d)); ctx.fill(p2, regla === "evenOdd" ? "evenodd" : "nonzero"); }); ctx.restore(); return; }
+    if (clave === "d4") { // un número junto a cada vértice: el de la cara opuesta a ese vértice
+      f.v.forEach((j, k) => { const hacia = v3s(Pw[k], ce), a = norm(hacia); pintarCifra(afin(v3a(ce, v3m(hacia, 0.5)), der(a), a, ma.inr * 0.42, 50, O), etiquetaCara("d4", j), pxNum, rel, grosor, col.contorno, cb.brillo, sec); }); return; }
+    const etq = etiquetaCara(clave, i); if (etq) pintarCifra(afin(ce, der(arriba), arriba, radioInscrito(Pw, ce), 50, O), etq, pxNum, rel, grosor, col.contorno, cb.brillo, sec);
   });
+  if (pres.faltan) { clearTimeout(repintar); repintar = setTimeout(dibujar, Math.max(0, 190 - (performance.now() - ultimoCambio))); }
 }
 let pend = false;
 function dibujar() { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false;
   const f = JSON.stringify([st.colores, st.cuerpo, st.vetas, st.particulas, st.semilla]);
-  if (f !== firmaTex) { tex = {}; firmaTex = f; }
+  if (f !== firmaTex) { texs = new Map(); firmaTex = f; ultimoCambio = performance.now(); }
+  if (!giro) giro = giroInicial(ui.dado);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, lienzo.width, lienzo.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  [[175, 285, 110], [415, 285, 95]].forEach(([x, y, r]) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${.45 - .2 * st.cuerpo.translucidez})`); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r, r * .28, 0, 0, 7); ctx.fill(); });
-  dibujarDado(d20(175, 150, 118), "d20"); const k2 = ui.segundo;
-  dibujarDado(k2 === "d6" ? d6(415, 160, 92) : k2 === "dF" ? dadoFate(415, 160, 92) : dado3D(k2, 415, 160), k2);
-  lienzo.setAttribute("aria-label", `Vista previa de un d20 y un ${k2} con el diseño armado`); }); }
-
+  const g = ctx.createRadialGradient(W / 2, H * 0.9, 0, W / 2, H * 0.9, W * 0.36); g.addColorStop(0, `rgba(0,0,0,${0.4 - 0.2 * st.cuerpo.translucidez})`); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(W / 2, H * 0.9, W * 0.36, W * 0.07, 0, 0, 7); ctx.fill();
+  dibujarDado(ui.dado);
+  lienzo.setAttribute("aria-label", `Vista previa de un ${ui.dado} con el diseño armado. Arrastrá para girarlo.`); }); }
+// Girar con el dedo o el mouse: el punto de adelante sigue al puntero.
+(() => { let ult = null;
+  lienzo.addEventListener("pointerdown", e => { ult = [e.clientX, e.clientY]; lienzo.setPointerCapture(e.pointerId); lienzo.style.cursor = "grabbing"; });
+  lienzo.addEventListener("pointermove", e => { if (!ult || !giro) return; const r = lienzo.getBoundingClientRect(), dx = (e.clientX - ult[0]) * W / r.width, dy = (e.clientY - ult[1]) * H / r.height; ult = [e.clientX, e.clientY];
+    const a = Math.hypot(dx, dy) / (0.40 * W); if (a < 1e-5) return; giro = ortonormal(mulM(girarEje(v3a(v3m(CAM.arriba, dx), v3m(CAM.derecha, dy)), a), giro)); dibujar(); });
+  const soltar = () => { ult = null; lienzo.style.cursor = ""; }; lienzo.addEventListener("pointerup", soltar); lienzo.addEventListener("pointercancel", soltar); })();
 // ---------- Hoy: lo más parecido con el código actual ----------
 function hoy() {
   const s = st, c = s.colores, p = s.particulas, v = s.vetas, cb = s.cuerpo; let estilo = "SOLIDO", c2 = null;
@@ -694,9 +652,10 @@ $("bicolor").addEventListener("change", e => { st.cuerpo.bicolor = e.target.chec
 $("forzar").addEventListener("change", e => { st.numeros.forzarLegible = e.target.checked; todo(); });
 $("nombre").addEventListener("input", e => { st.nombre = e.target.value || "Mi dado"; sync(); });
 $("semilla").addEventListener("click", () => { st.semilla = Math.floor(Math.random() * 99999); todo(); });
-$("luz").addEventListener("input", e => { ui.luz = +e.target.value; $("luzV").textContent = ui.luz + "°"; dibujar(); });
 $("especial").addEventListener("change", e => { ui.especial = e.target.checked; dibujar(); });
-let anim = null; $("auto").addEventListener("change", e => { if (e.target.checked) { const paso = () => { ui.luz = (ui.luz + 1.2) % 360; $("luz").value = Math.round(ui.luz); $("luzV").textContent = Math.round(ui.luz) + "°"; dibujar(); anim = requestAnimationFrame(paso); }; anim = requestAnimationFrame(paso); } else cancelAnimationFrame(anim); });
+// Girar solo: el dado da vueltas despacio alrededor de un eje inclinado, así pasan todas las caras (decisión de Lucas, 03/12: la luz queda fija).
+const EJE_GIRO = norm([0.25, 1, 0.15]);
+let anim = null; $("auto").addEventListener("change", e => { if (e.target.checked) { let t0 = performance.now(); const paso = t => { const dt = Math.min(0.05, (t - t0) / 1000); t0 = t; if (giro) giro = ortonormal(mulM(girarEje(EJE_GIRO, 0.6 * dt), giro)); dibujar(); anim = requestAnimationFrame(paso); }; anim = requestAnimationFrame(paso); } else cancelAnimationFrame(anim); });
 let refSel = -1;
 function pintarRefs() { $("refs").replaceChildren(...REFERENCIAS.map((r, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "ref"; b.setAttribute("aria-pressed", i === refSel ? "true" : "false");
   if (r.foto) { const im = document.createElement("img"); im.src = r.foto; im.alt = "Foto de referencia: " + r.n; im.loading = "lazy"; b.append(im); } else { const d = document.createElement("div"); d.className = "sinfoto"; d.textContent = "Sin foto"; b.append(d); }
@@ -941,15 +900,18 @@ function analizar() {
 function ponerFondo(f) { ui.fondo = FONDOS[f] ? f : (/^#[0-9a-f]{6}$/i.test(f) ? f : "fieltro"); document.querySelector(".mesa").style.background = FONDOS[ui.fondo] ? FONDOS[ui.fondo][1] : ui.fondo;
   $("fondos").replaceChildren(...Object.entries(FONDOS).map(([k, [t]]) => chip("Fondo " + t.toLowerCase(), ui.fondo === k, () => ponerFondo(k)))); }
 ponerFondo("fieltro");
-// Selector del dado que acompaña al d20 (decisión de Lucas, 03/12: chips en lugar del d6, uno por vez y en grande).
-function pintarSegundos() { $("segundos").replaceChildren(...SEGUNDOS.map(k => chip(k, ui.segundo === k, () => { ui.segundo = k; pintarSegundos(); dibujar(); }))); }
-pintarSegundos();
+// Selector del dado (decisión de Lucas, 03/12: se ve uno solo, el que se elige, y al volver abre el último elegido).
+function elegirDado(k) { ui.dado = k; giro = null; try { localStorage.setItem("laboratorio.dado", k); } catch (e) {} pintarDados(); dibujar(); }
+function pintarDados() { $("tiposDado").replaceChildren(...DADOS_UI.map(k => chip(k, ui.dado === k, () => elegirDado(k)))); }
+pintarDados();
 pintarRefs();
-// API para iterar desde un navegador automático (skill iterar-dado): cargar una ficha, cambiar fondo y luz, leer la ficha.
+// API para iterar desde un navegador automático (skill iterar-dado): cargar una ficha, elegir y girar el dado, cambiar el fondo, leer la ficha.
 window.__lab = {
   cargar(o) { st = normal(o); if (!(o && o.nombre)) st.nombre = "Iteración"; todo(); return true; },
-  dado(k) { if (!SEGUNDOS.includes(k)) return false; ui.segundo = k; pintarSegundos(); dibujar(); return true; }, // el dado junto al d20: d6, d10, d%, d4, dL, d8, d12 o dF
-  fondo: ponerFondo, luz(g) { ui.luz = +g; $("luz").value = ui.luz; $("luzV").textContent = ui.luz + "°"; dibujar(); }, ficha: () => ficha(),
+  dado(k) { if (!DADOS_UI.includes(k)) return false; elegirDado(k); return true; }, // d20, d6, d10, d%, d4, dL, d8, d12 o dF
+  // girar(y, x): desde la vista de partida, gira el dado y grados alrededor del eje vertical y después x grados hacia la cámara. luz(g) = girar(g, 0): la luz ya no se mueve.
+  girar(y = 0, x = 0) { giro = mulM(girarEje(CAM.derecha, x * Math.PI / 180), mulM(girarEje([0, 1, 0], y * Math.PI / 180), giroInicial(ui.dado))); dibujar(); return true; },
+  luz(g) { return this.girar(+g, 0); }, fondo: ponerFondo, ficha: () => ficha(),
 };
 ajustar(); todo();
 window.addEventListener("resize", () => { const d = Math.min(3, window.devicePixelRatio || 1); if (d !== dpr) { ajustar(); dibujar(); } });
