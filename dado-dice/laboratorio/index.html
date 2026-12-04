@@ -428,11 +428,14 @@ function dado3D(clave, cx, cy) {
   const out = []; out.atras = [];
   caras.forEach((f, i) => {
     const n3 = rot(f.n); if (n3[2] < 0.02) { out.atras.push(f.v.map(j => pr(V[j]))); return; } // cara de atrás: solo sus aristas, que se ven a través de la resina
-    const P = f.v.map(j => V[j]), ce = rot(f.centro), arriba = direccionArriba(P, ce), s = v3l(v3s(v3m(v3a(P[0], P[1]), 0.5), ce)), M = matriz(ce, arriba, n3, s);
+    const P = f.v.map(j => V[j]), ce = rot(f.centro), arriba = direccionArriba(P, ce), sI = v3l(v3s(v3m(v3a(P[0], P[1]), 0.5), ce));
+    // radioCara (app, DiceRoller 62bcdf2): la distancia mínima del centro a cada recta de arista. En caras regulares es el radio inscrito de siempre;
+    // en la cometa del d10/d% da menos que «centro → mitad de v0–v1», así el número entra en la cara real. Los símbolos del dL siguen con sI.
+    const sC = Math.min(...P.map((a, k) => { const e = norm(v3s(P[(k + 1) % P.length], a)), d = v3s(ce, a); return v3l(v3s(d, v3m(e, dot(d, e)))); })), M = matriz(ce, arriba, n3, sC);
     const det = M[0] * M[3] - M[1] * M[2], pts = P.map(pr), canon = pts.map(([x, y]) => { const X = x - M[4], Y = y - M[5]; return [(M[3] * X - M[2] * Y) / det, (-M[1] * X + M[0] * Y) / det]; });
     const v = VALORES[clave][i], c = pr(ce), cara = { pts, c, n: norm([n3[0], -n3[1], n3[2]]), bx: [M[0], M[1]], by: [M[2], M[3]], num: v, alto: -(c[1] - cy) / R, idx: i,
       ext: Math.max(100, Math.ceil(Math.max(...canon.flat().map(Math.abs)) * 1.06)), max: v === Math.max(...VALORES[clave]), etq: [] };
-    if (clave === "dL") cara.sim = { M, nombre: v <= 7 ? "heptagrama" : v <= 9 ? "yingyang" : "mega" };
+    if (clave === "dL") cara.sim = { M: matriz(ce, arriba, n3, sI), nombre: v <= 7 ? "heptagrama" : v <= 9 ? "yingyang" : "mega" };
     else if (clave === "d4") f.v.forEach(j => { const hacia = v3s(V[j], ce); cara.etq.push({ M: matriz(v3a(ce, v3m(hacia, 0.5)), norm(hacia), n3, inr * 0.42), txt: etiqueta(clave, VALORES.d4[j]), raya: false, max: VALORES.d4[j] === 4 }); });
     else { const t = etiqueta(clave, v); if (t) cara.etq.push({ M, txt: t, raya: (t === "6" || t === "9") && clave !== "d%" }); }
     out.push(cara);
@@ -501,7 +504,11 @@ function tamanoNumeros(clave) {
   for (const e of etqs) { const m = ctx.measureText(e), w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
     let s = 100 * disp / Math.max(1, Math.hypot(w, h) / 2); if (clave === "d6") s = Math.min(s, 100 * 62 / Math.max(1, h)); sMin = Math.min(sMin, s); }
   ctx.restore(); if (!isFinite(sMin)) sMin = 100;
-  const factor = tN <= 0.18 ? lerp(0.42, 0.58, tN / 0.18) : lerp(0.58, 1, (tN - 0.18) / 0.82), px = 2 * sMin * factor;
+  const factor = tN <= 0.18 ? lerp(0.42, 0.58, tN / 0.18) : lerp(0.58, 1, (tN - 0.18) / 0.82); let px = 2 * sMin * factor;
+  // d4 (app, 62bcdf2): no mide la cara. Alto de la cifra = 22 % de la arista (2√6 inradios) a tamaño de siempre, con tope en el 30 %, en el cuadrado
+  // de inradio·0,42 junto a cada vértice; la fuente sale del alto de la caja del «4» a 100 px.
+  if (clave === "d4") { ctx.save(); ctx.font = fuente(100); const m4 = ctx.measureText("4"), h4 = Math.max(1, m4.actualBoundingBoxAscent + m4.actualBoundingBoxDescent); ctx.restore();
+    const alto = 2 * Math.sqrt(6) * Math.min(0.30, 0.22 * factor / 0.58); px = 2 * 100 * (alto / (0.42 / 50)) / h4; }
   (window.__numPx = window.__numPx || {})[clave] = px;
   const apoyos = canons; // decisión de Lucas (28/11): el número siempre alineado con los bordes de la cara, nunca en diagonal
   // Tolerancia al estiramiento y al sesgo [estiramiento, sesgo, peso]: el d6 está dibujado como un cubo isométrico de verdad, así que su afín es la
