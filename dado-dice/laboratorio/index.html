@@ -94,7 +94,7 @@ textarea { font: 13px/1.5 var(--f-mono); min-height: 90px; resize: vertical; }
 <div class="wrap">
   <header>
     <h1>Laboratorio de dados</h1>
-    <p class="lede">Subí la foto de un dado (o de varios y tocá el que querés) y el laboratorio intenta copiar su diseño. Después lo ajustás con espectros continuos que combinan cosas que hoy la app no permite, como purpurina con vetas o un dado entre purpurina y splatter. Todo se guarda como una ficha <code>dadodice.skin/2</code>, pensada para que el creador de la app la lea el día que llegue.</p>
+    <p class="lede">Subí la foto de un dado (o de varios y tocá el que querés) y el laboratorio intenta copiar su diseño. Después lo ajustás con espectros continuos que combinan cosas que hoy la app no permite, como purpurina con vetas o un dado entre purpurina y splatter. Todo se guarda como una ficha <code>dadodice.skin/2</code>, la misma que dibuja la app con su motor SkinV2 desde el 03/12.</p>
   </header>
 
   <div class="taller">
@@ -104,7 +104,7 @@ textarea { font: 13px/1.5 var(--f-mono); min-height: 90px; resize: vertical; }
         <p class="nota">Arrastrá el dado para girarlo y verle todas las caras. La luz queda fija, como en la app.</p>
         <div class="chips" id="tiposDado" role="group" aria-label="Dado que se ve"></div>
         <div class="chips" id="fondos" aria-label="Fondo de la mesa"></div>
-        <div class="extra"><label class="check"><input type="checkbox" id="auto"> Girar solo</label><label class="check"><input type="checkbox" id="especial"> Dado especial (aristas rojas)</label><button class="chip" id="semilla" type="button">Otra variación del patrón</button></div>
+        <div class="extra"><label class="check"><input type="checkbox" id="auto"> Girar solo</label><label class="check"><input type="checkbox" id="especial"> Dado especial (aristas rojas)</label><label class="check" title="Solo vista: la ficha no cambia y la app todavía no lo dibuja. T1–T3 interior de la resina, T4 sombra con color, T5 brillo de perfil, T6 relieve de números y símbolos, T7 refracción"><input type="checkbox" id="interior"> Motor de prueba (T1–T7, la app aún no)</label><button class="chip" id="semilla" type="button">Otra variación del patrón</button></div>
       </div>
       <div class="ficha" id="ficha"></div>
     </div>
@@ -132,7 +132,36 @@ textarea { font: 13px/1.5 var(--f-mono); min-height: 90px; resize: vertical; }
       <div class="panel"><h3>3 · Cuerpo <small>espectros continuos</small></h3><div id="espCuerpo" class="controles" style="gap:10px"></div>
         <label class="check nota"><input type="checkbox" id="bicolor"> Caras alternadas (como Bicolor)</label>
         <div class="chips" id="modoDeg" aria-label="Forma del degradado"></div>
-        <p class="nota">Degradado radial: el centro del dado en el cuerpo y las esquinas y aristas hacia el secundario y el 3.er tono, como en las resinas.</p></div>
+        <p class="nota">Degradado radial: el centro del dado en el cuerpo y las esquinas y aristas hacia el secundario y el 3.er tono, como en las resinas.</p>
+        <div class="giroPint" style="display:grid;gap:8px;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">
+          <h4 style="margin:0;font-size:14px">Giro de la pintura <small style="color:var(--muted);font-weight:400">solo laboratorio</small></h4>
+          <p class="nota" style="margin:0">Gira el diseño (degradado, capas, vetas, núcleo) dentro del dado, sin mover el dado ni la luz.</p>
+          <div id="giroCtl" class="controles" style="gap:8px"></div>
+          <div class="acciones" style="flex-wrap:wrap;gap:6px"><button class="btn sec" id="giroCero" type="button">Volver a 0°</button></div>
+          <h4 style="margin:6px 0 0;font-size:14px">Números de un solo color</h4>
+          <p class="nota" style="margin:0">Mide cada número contra la pintura que tiene debajo. <b>Estética</b>: busca una sola tinta y sin contorno; primero gira la pintura (común y por dado), después ajusta la tinta sin cambiarle el tono, y el contorno queda como último recurso. <b>Solo la app de hoy</b>: tinta y contorno, que la app ya dibuja.</p>
+          <div class="chips" id="giroPrioridad" aria-label="Prioridad"></div>
+          <label class="check nota"><input type="checkbox" id="usaTinta" checked> Ajustar la tinta (mismo tono, la más parecida que se lea)</label>
+          <label class="check nota"><input type="checkbox" id="usaGiro" checked> Girar la pintura (solo en Estética)</label>
+          <label class="check nota"><input type="checkbox" id="usaRetoques" checked> Retoques por dado (en Estética y con todo el set)</label>
+          <label class="check nota"><input type="checkbox" id="usaSemilla" checked> Otra colada (otra semilla; la app ya la lee)</label>
+          <label class="check nota"><input type="checkbox" id="usaSemillaDado" checked> Otra colada por dado (en Estética y con todo el set; la app aún no lo lee)</label>
+          <label class="check nota"><input type="checkbox" id="usaContorno" checked> Contorno, último recurso (color y grosor del estilo del dado)</label>
+          <div class="acciones" style="flex-wrap:wrap;gap:6px"><button class="btn" id="giroBuscar" type="button">Arreglar números</button><button class="btn sec" id="giroDeshacer" type="button" hidden>Deshacer</button></div>
+          <div class="chips" id="giroDonde" aria-label="Dónde buscar el giro"></div>
+          <label class="nota" style="display:grid;gap:4px">Valores con color propio (no cuentan): <input type="text" id="giroExcluir" placeholder="ej. d6:6 (solo el d6) o 6 (en todos)" aria-label="Valores con color propio"></label>
+          <div style="display:grid;gap:6px;border:1px dashed var(--line);border-radius:10px;padding:8px">
+            <b style="font-size:13px">Objetivo de legibilidad</b>
+            <div class="chips" id="objPresets" aria-label="Objetivos rápidos"></div>
+            <label class="nota" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Legibles al menos <input type="number" id="objPct" min="50" max="100" step="1" style="width:64px"> % · piso <input type="number" id="objPiso" min="0" max="4.5" step="0.1" style="width:64px">:1 · umbral <input type="number" id="objUmbral" min="1.5" max="7" step="0.1" style="width:64px">:1</label>
+            <label class="check nota"><input type="checkbox" id="objExtremos"> El máximo y el mínimo de cada dado siempre se leen</label>
+            <label class="nota" style="display:grid;gap:4px">Otros valores que siempre se leen: <input type="text" id="objProteger" placeholder="ej. d6:6 (YZE) o 10 (V5)" aria-label="Valores protegidos"></label>
+            <div class="nota">Dados que cuentan (los del sistema):</div>
+            <div class="chips" id="objDados" aria-label="Dados que cuentan"></div>
+            <div class="chips" id="objSistemas" aria-label="Dados por sistema"></div>
+          </div>
+          <p class="nota" id="giroNota" aria-live="polite" style="margin:0"></p>
+        </div></div>
       <div class="panel"><h3>4 · Vetas <small>de mármol a nebulosa</small></h3><div id="espVetas" class="controles" style="gap:10px"></div></div>
       <div class="panel"><h3>5 · Partículas <small>de purpurina a splatter</small></h3><div id="espPart" class="controles" style="gap:10px"></div></div>
 
@@ -160,13 +189,14 @@ textarea { font: 13px/1.5 var(--f-mono); min-height: 90px; resize: vertical; }
       </div>
 
       <div class="panel">
-        <h3>8 · Para la app <small>hoy y mañana</small></h3>
-        <p class="nota"><b style="color:var(--fg)">Hoy</b>: lo más parecido con el código actual (línea para <code>CatalogoSkins.kt</code>). <span class="mal">Es aproximada: solo lleva estilo, colores y tipografía; los espectros (cantidades, tamaños, foil, translucidez, degradado radial) no entran en el código de hoy.</span></p>
+        <h3>8 · Para la app <small>ficha o línea</small></h3>
+        <p class="nota"><b style="color:var(--fg)">Sin ficha</b> (pintor de siempre): lo más parecido con una línea de <code>CatalogoSkins.kt</code>. <span class="mal">Es aproximada: solo lleva estilo, colores y tipografía. Sirve solo si la skin no va a llevar ficha.</span></p>
         <div class="codigo"><pre id="kotlin"></pre></div>
         <p class="nota" id="perdida"></p>
-        <p class="nota"><b style="color:var(--fg)">Ficha completa</b>: guarda <b>todo</b> lo que ves en la muestra. Es lo que hay que copiar para no perder el diseño.</p>
+        <p class="nota"><b style="color:var(--fg)">Ficha completa</b>: guarda <b>todo</b> lo que ves en la muestra y es lo que lee la app. Va en <code>assets/skins/&lt;id&gt;.json</code>; si el id coincide con una skin del catálogo, esa skin pasa a dibujarse así. En la versión debug también se puede pegar con «Importar ficha del portapapeles».</p>
+        <p class="nota" id="destino"></p>
         <div class="codigo"><pre id="json"></pre></div>
-        <div class="acciones"><button class="btn" id="copiarJson" type="button">Copiar ficha completa</button><button class="btn sec" id="copiarKt" type="button">Copiar línea de hoy (aproximada)</button><span class="nota" id="copiado" aria-live="polite"></span></div>
+        <div class="acciones"><button class="btn" id="copiarJson" type="button">Copiar ficha completa</button><button class="btn sec" id="copiarKt" type="button">Copiar línea sin ficha (aproximada)</button><span class="nota" id="copiado" aria-live="polite"></span></div>
         <textarea id="importar" aria-label="Pegar una ficha" placeholder="Pegá acá una ficha dadodice.skin/2 para cargarla"></textarea>
         <div class="acciones"><button class="btn sec" id="cargar" type="button">Cargar ficha</button><span class="nota" id="importNota" aria-live="polite"></span></div>
       </div>
@@ -180,12 +210,12 @@ textarea { font: 13px/1.5 var(--f-mono); min-height: 90px; resize: vertical; }
         <li><b>Una ficha, cinco capas</b>: colores (con 3.er tono opcional para degradados de resina y color propio para el número máximo), cuerpo (translucidez, metal, degradado vertical, radial o en capas de colada, nitidez de las franjas, esmerilado, brillo), vetas (con remolino para humo y tinta en resina), partículas (de purpurina a splatter y de purpurina a foil) y números (con tinta metálica). Cada capa es un pase de dibujo; el renderer de hoy ya tiene tres de esos pases (cuerpo, vetas del Mármol, destellos de la Purpurina) como estilos separados.</li>
         <li><b>Los 9 estilos actuales son puntos de este espacio</b>: Sólido es todo en 0; Mármol es vetas con turbulencia baja; Purpurina es partículas con forma 0; Gema es translucidez alta. Por eso una skin vieja se puede convertir a la ficha nueva. "Imagen por cara" queda aparte.</li>
         <li><b>La semilla</b> fija el patrón: el mismo número da las mismas vetas y partículas en cualquier teléfono.</li>
-        <li><b>Gratis o Pro</b>: la ficha no decide el plan. Propuesta para cuando llegue: Pro si cualquier espectro de vetas, partículas, translucidez o metal pasa de 0.</li>
+        <li><b>Gratis o Pro</b>: la ficha no decide el plan; lo decide <code>ReglasPro</code> en la app. Hoy, una skin del catálogo con ficha es Pro, salvo como skin de su propio sistema; las fichas que solo existen en debug no piden nada.</li>
       </ul>
-      <p class="nota">Material para la sesión de skins, después del release de Dado Dice (Poda Radical). No se integra antes.</p>
+      <p class="nota">El motor SkinV2 está en la app desde el 03/12 (DiceRoller <code>bde5217</code>). El creador de skins de la app todavía no lee fichas: sumar skins nuevas al catálogo es material de la sesión de skins, después del release (Poda Radical).</p>
     </div>
     <div class="panel">
-      <h3>Modelo propuesto (Kotlin)</h3>
+      <h3>Modelo en la app (Kotlin, <code>SkinV2.kt</code>)</h3>
       <div class="codigo"><pre>@Serializable
 data class SkinV2(
   val formato: String = "dadodice.skin/2",
@@ -242,7 +272,11 @@ const base = () => ({ nombre: "Mi dado", semilla: 1234, colores: { cuerpo: "#1A1
   cuerpo: { translucidez: 0, metal: 0, degradado: 0, degradadoModo: "vertical", nitidez: 0, angulo: 0, esmerilado: 0, arcoiris: 0, brillo: 0, bicolor: false }, vetas: { cantidad: 0, turbulencia: 0.5, escala: 0.5, remolino: 0, nacar: 0, zona: 0 },
   particulas: { cantidad: 0, forma: 0, tamano: 0.4, destello: 0, foil: 0, nucleo: 0, nivel: 1 }, numeros: { tipografia: "CLASICA", contorno: false, contornoGrosor: null, forzarLegible: false, metal: 0, tamano: 0.18, margen: 0.2, trazo: 0.5 } });
 // Ficha de afuera (vieja, importada o guardada) → ficha completa: los campos que falten toman el valor por defecto.
-const normal = o => { const n = base(); for (const k of ["colores", "cuerpo", "vetas", "particulas", "numeros"]) Object.assign(n[k], (o && o[k]) || {}); n.nombre = String((o && o.nombre) || "Importado"); n.semilla = +(o && o.semilla) || 1234; return n; };
+// Un null en secundario, terciario o tinta toma el valor que usa la app (PaletaV2): secundario = cuerpo, terciario y tinta = blanco.
+// Antes un "secundario": null (válido en la app) rompía el dibujo (04/12). Los opcionales (tono3, tintaMax, aristas, contorno) guardan su null.
+const normal = o => { const n = base(); for (const k of ["colores", "cuerpo", "vetas", "particulas", "numeros"]) Object.assign(n[k], (o && o[k]) || {});
+  const c = n.colores; if (!c.cuerpo) c.cuerpo = base().colores.cuerpo; if (!c.secundario) c.secundario = c.cuerpo; if (!c.terciario) c.terciario = "#FFFFFF"; if (!c.tinta) c.tinta = "#FFFFFF"; n.nombre = String((o && o.nombre) || "Importado"); n.semilla = +(o && o.semilla) || 1234;
+  if (o && o.semillaPorDado && typeof o.semillaPorDado === "object" && Object.keys(o.semillaPorDado).length) n.semillaPorDado = { ...o.semillaPorDado }; return n; };
 const P = (n, c, o) => { const s = base(); s.nombre = n; Object.assign(s.colores, c); for (const k in o) Object.assign(s[k], o[k]); return s; };
 const PRESETS = [
   P("Purpurina galáctica", { cuerpo: "#1A1040", secundario: "#3B2A8C", terciario: "#E8D8FF" }, { vetas: { cantidad: .55, turbulencia: .9 }, particulas: { cantidad: .8, forma: .05, tamano: .35, destello: .9 }, cuerpo: { translucidez: .15 } }),
@@ -256,10 +290,10 @@ const PRESETS = [
   // Iterados contra fotos de dados de resina (OUTPUTS/skins-referencias/)
   // Ronda 2 (refs 7 a 11): números grandes, trazo, núcleo de purpurina, mica nacarada y arcoíris
 ];
-const REFERENCIAS = [{"n": "Resina boreal", "foto": null, "nota": "Tu primera foto: siete dados de resina violeta, turquesa y azul con foil", "ficha": {"nombre": "Resina boreal", "semilla": 1234, "colores": {"cuerpo": "#2FA59A", "secundario": "#1E62B8", "tono3": "#5A2A8C", "terciario": "#B8CFA4", "tinta": "#E2B13C", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0.95, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0, "nacar": 0, "zona": 0}, "particulas": {"cantidad": 0.55, "forma": 0.3, "tamano": 0.5, "destello": 0.5, "foil": 0.85, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "CLASICA", "contorno": false, "contornoGrosor": null, "forzarLegible": false, "metal": 0, "tamano": 0.18, "margen": 0.2, "trazo": 0.5}}}, {"n": "Blue Space", "foto": null, "nota": "Tu diseño propio, armado en el laboratorio", "ficha": {"nombre": "Blue Space", "semilla": 73396, "colores": {"cuerpo": "#4FC3F7", "secundario": "#0D1B2A", "tono3": "#1565C0", "terciario": "#EF6C00", "tinta": "#FFFFFF", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 1, "metal": 0, "degradado": 0.88, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0.45, "bicolor": false}, "vetas": {"cantidad": 0.87, "turbulencia": 0.1, "escala": 0.09, "remolino": 0, "nacar": 0, "zona": 0}, "particulas": {"cantidad": 1, "forma": 0, "tamano": 0.22, "destello": 0.54, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "CONDENSADA", "contorno": false, "contornoGrosor": null, "forzarLegible": false, "metal": 0, "tamano": 0.18, "margen": 0.2, "trazo": 0.5}}}, {"n": "Aurora con pan de oro", "foto": null, "nota": "Capas violeta, esmeralda y cian con pan de oro", "ficha": {"nombre": "Aurora con pan de oro", "semilla": 4242, "colores": {"cuerpo": "#5B3FA8", "secundario": "#1E9070", "tono3": "#1FB8C8", "terciario": "#D9C76A", "tinta": "#EBB53C", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.7, "angulo": 0.12, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.2, "forma": 0.2, "tamano": 1, "destello": 0.5, "foil": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.6, "trazo": 0.4, "margen": 0.2}}}, {"n": "Lava y obsidiana", "foto": null, "nota": "Resina naranja con capa negra y foil cobre", "ficha": {"nombre": "Lava y obsidiana", "semilla": 777, "colores": {"cuerpo": "#E8501C", "secundario": "#050304", "tono3": null, "terciario": "#C8813F", "tinta": "#D9B04A", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.8, "angulo": 0.85, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.35, "forma": 0.2, "tamano": 0.55, "destello": 0.5, "foil": 0.8}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.5, "tamano": 0.55, "trazo": 0.45, "margen": 0.2}}}, {"n": "Humo de sangre", "foto": null, "nota": "Humo óxido en remolinos, 20 en rojo", "ficha": {"nombre": "Humo de sangre", "semilla": 3131, "colores": {"cuerpo": "#C8562E", "secundario": "#74200F", "tono3": "#262222", "terciario": "#FFFFFF", "tinta": "#F8F5F1", "tintaMax": "#C42A2A", "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.9, "turbulencia": 0.45, "escala": 0.9, "remolino": 1}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0, "tamano": 0.9, "margen": 0.12}}}, {"n": "Ectoplasma", "foto": null, "nota": "Remolinos negro y verde neón", "ficha": {"nombre": "Ectoplasma", "semilla": 4444, "colores": {"cuerpo": "#161C19", "secundario": "#58F07C", "tono3": null, "terciario": "#FFFFFF", "tinta": "#6FD8BC", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 1, "turbulencia": 0.8, "escala": 1, "remolino": 0.8, "zona": 0.45}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.7, "tamano": 0.85, "margen": 0.15, "trazo": 0.55}}}, {"n": "Atardecer esmerilado", "foto": null, "nota": "Capas azul, celeste lechoso y magenta, esmerilado", "ficha": {"nombre": "Atardecer esmerilado", "semilla": 5555, "colores": {"cuerpo": "#3A30D8", "secundario": "#6FA8F0", "tono3": "#E0107E", "terciario": "#222222", "tinta": "#D8D8DA", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.5, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.45, "angulo": 0, "esmerilado": 0.6, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.12, "forma": 0.2, "tamano": 0.1, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.6, "trazo": 0.45, "margen": 0.2}}}, {"n": "Abismo marino", "foto": null, "nota": "Marino casi negro con nubes azul petróleo", "ficha": {"nombre": "Abismo marino", "semilla": 6666, "colores": {"cuerpo": "#0B111F", "secundario": "#2380C0", "tono3": "#7FB4D6", "terciario": "#FFFFFF", "tinta": "#E8EEF0", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.35, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0.2, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.6, "turbulencia": 0.75, "escala": 0.9, "remolino": 0.9, "zona": 0.3}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.5, "tamano": 0.85, "margen": 0.15, "trazo": 0.45}}}, {"n": "Otoño élfico", "foto": null, "nota": "Resina ámbar arcoíris, números celestes", "ficha": {"nombre": "Otoño élfico", "semilla": 7070, "colores": {"cuerpo": "#CDB01C", "secundario": "#2F7A6A", "tono3": "#A03424", "terciario": "#FFFFFF", "tinta": "#89CDDE", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.65, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0, "angulo": 0.3, "esmerilado": 0, "arcoiris": 0.45, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.35, "turbulencia": 0.85, "escala": 0.7, "remolino": 0.8, "nacar": 0}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.3, "tamano": 0.85, "trazo": 0.4, "margen": 0.15}}}, {"n": "Rubí hechizado", "foto": null, "nota": "Rubí y violeta translúcido con foil azul", "ficha": {"nombre": "Rubí hechizado", "semilla": 8080, "colores": {"cuerpo": "#A01E08", "secundario": "#7E58B8", "tono3": "#E4D8E4", "terciario": "#5A9CFF", "tinta": "#E0B030", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.7, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.7, "angulo": 0.7, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.3, "turbulencia": 0.8, "escala": 0.9, "remolino": 0.9, "nacar": 0}, "particulas": {"cantidad": 0.25, "forma": 0.2, "tamano": 0.35, "destello": 0.6, "foil": 0.8, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.85, "trazo": 0.4}}}, {"n": "Frasco de veneno", "foto": null, "nota": "Gris humo con núcleo de purpurina verde", "ficha": {"nombre": "Frasco de veneno", "semilla": 9090, "colores": {"cuerpo": "#8C8E84", "secundario": "#3A3B33", "tono3": null, "terciario": "#9BE85A", "tinta": "#111111", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0.5, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0, "nacar": 0}, "particulas": {"cantidad": 0.5, "forma": 0, "tamano": 0.15, "destello": 0.7, "foil": 0, "nucleo": 0.82, "nivel": 0.6}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0, "tamano": 0.7, "trazo": 0.4}}}, {"n": "Sangre de escarabajo", "foto": null, "nota": "Rojo opaco moteado, números dorados", "ficha": {"nombre": "Sangre de escarabajo", "semilla": 1010, "colores": {"cuerpo": "#6E2A22", "secundario": "#2E0806", "tono3": null, "terciario": "#FFFFFF", "tinta": "#E0B040", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.6, "turbulencia": 0.6, "escala": 0.15, "remolino": 0.3, "nacar": 0}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.3, "tamano": 0.7, "trazo": 0.6}}}, {"n": "Humo y mica de oro", "foto": null, "nota": "Ahumado con mica dorada nacarada", "ficha": {"nombre": "Humo y mica de oro", "semilla": 1111, "colores": {"cuerpo": "#2E170C", "secundario": "#A08A3A", "tono3": "#6B3A10", "terciario": "#FFFFFF", "tinta": "#E8B830", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.35, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.55, "turbulencia": 0.7, "escala": 0.8, "remolino": 1, "nacar": 0.7}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": true, "forzarLegible": false, "metal": 0.5, "tamano": 0.85, "trazo": 0.4}}}]; // fichas finales de las fotos de Lucas (OUTPUTS/skins-referencias/ref-N.json) y sus diseños propios
+const REFERENCIAS = [{"n": "Resina boreal", "foto": null, "nota": "Tu primera foto: siete dados de resina violeta, turquesa y azul con foil", "ficha": {"nombre": "Resina boreal", "semilla": 1234, "colores": {"cuerpo": "#2FA59A", "secundario": "#1E62B8", "tono3": "#5A2A8C", "terciario": "#B8CFA4", "tinta": "#E2B13C", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0.95, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0, "nacar": 0, "zona": 0}, "particulas": {"cantidad": 0.55, "forma": 0.3, "tamano": 0.5, "destello": 0.5, "foil": 0.85, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "CLASICA", "contorno": false, "contornoGrosor": null, "forzarLegible": false, "metal": 0, "tamano": 0.18, "margen": 0.2, "trazo": 0.5}}}, {"n": "Blue Space", "foto": null, "nota": "Tu diseño propio, armado en el laboratorio", "ficha": {"nombre": "Blue Space", "semilla": 73396, "colores": {"cuerpo": "#4FC3F7", "secundario": "#0D1B2A", "tono3": "#1565C0", "terciario": "#EF6C00", "tinta": "#FFFFFF", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 1, "metal": 0, "degradado": 0.88, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0.45, "bicolor": false}, "vetas": {"cantidad": 0.87, "turbulencia": 0.1, "escala": 0.09, "remolino": 0, "nacar": 0, "zona": 0}, "particulas": {"cantidad": 1, "forma": 0, "tamano": 0.22, "destello": 0.54, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "CONDENSADA", "contorno": false, "contornoGrosor": null, "forzarLegible": false, "metal": 0, "tamano": 0.18, "margen": 0.2, "trazo": 0.5}}}, {"n": "Aurora con pan de oro", "foto": null, "nota": "Capas violeta, esmeralda y cian con pan de oro", "ficha": {"nombre": "Aurora con pan de oro", "semilla": 4242, "colores": {"cuerpo": "#5B3FA8", "secundario": "#1E9070", "tono3": "#1FB8C8", "terciario": "#D9C76A", "tinta": "#EBB53C", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.7, "angulo": 0.12, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.2, "forma": 0.2, "tamano": 1, "destello": 0.5, "foil": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.6, "trazo": 0.4, "margen": 0.2}}}, {"n": "Lava y obsidiana", "foto": null, "nota": "Resina naranja con capa negra y foil cobre", "ficha": {"nombre": "Lava y obsidiana", "semilla": 777, "colores": {"cuerpo": "#E8501C", "secundario": "#050304", "tono3": null, "terciario": "#C8813F", "tinta": "#D9B04A", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.8, "angulo": 0.85, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.35, "forma": 0.2, "tamano": 0.55, "destello": 0.5, "foil": 0.8}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.5, "tamano": 0.55, "trazo": 0.45, "margen": 0.2}}}, {"n": "Humo de sangre", "foto": null, "nota": "Humo óxido en remolinos, 20 en rojo", "ficha": {"nombre": "Humo de sangre", "semilla": 3131, "colores": {"cuerpo": "#C8562E", "secundario": "#74200F", "tono3": "#262222", "terciario": "#FFFFFF", "tinta": "#F8F5F1", "tintaMax": "#C42A2A", "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.9, "turbulencia": 0.45, "escala": 0.9, "remolino": 1}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0, "tamano": 0.9, "margen": 0.12}}}, {"n": "Ectoplasma", "foto": null, "nota": "Remolinos negro y verde neón", "ficha": {"nombre": "Ectoplasma", "semilla": 4444, "colores": {"cuerpo": "#161C19", "secundario": "#58F07C", "tono3": null, "terciario": "#FFFFFF", "tinta": "#6FD8BC", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 1, "turbulencia": 0.8, "escala": 1, "remolino": 0.8, "zona": 0.45}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.7, "tamano": 0.85, "margen": 0.15, "trazo": 0.55}}}, {"n": "Atardecer esmerilado", "foto": null, "nota": "Capas azul, celeste lechoso y magenta, esmerilado", "ficha": {"nombre": "Atardecer esmerilado", "semilla": 5555, "colores": {"cuerpo": "#3A30D8", "secundario": "#6FA8F0", "tono3": "#E0107E", "terciario": "#222222", "tinta": "#D8D8DA", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.5, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.45, "angulo": 0, "esmerilado": 0.6, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0}, "particulas": {"cantidad": 0.12, "forma": 0.2, "tamano": 0.1, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.6, "trazo": 0.45, "margen": 0.2}}}, {"n": "Abismo marino", "foto": null, "nota": "Marino casi negro con nubes azul petróleo", "ficha": {"nombre": "Abismo marino", "semilla": 6666, "colores": {"cuerpo": "#0B111F", "secundario": "#2380C0", "tono3": "#7FB4D6", "terciario": "#FFFFFF", "tinta": "#E8EEF0", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.35, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0.2, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.6, "turbulencia": 0.75, "escala": 0.9, "remolino": 0.9, "zona": 0.3}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.5, "tamano": 0.85, "margen": 0.15, "trazo": 0.45}}}, {"n": "Otoño élfico", "foto": null, "nota": "Resina ámbar arcoíris, números celestes", "ficha": {"nombre": "Otoño élfico", "semilla": 7070, "colores": {"cuerpo": "#CDB01C", "secundario": "#2F7A6A", "tono3": "#A03424", "terciario": "#FFFFFF", "tinta": "#89CDDE", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.65, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0, "angulo": 0.3, "esmerilado": 0, "arcoiris": 0.45, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.35, "turbulencia": 0.85, "escala": 0.7, "remolino": 0.8, "nacar": 0}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.3, "tamano": 0.85, "trazo": 0.4, "margen": 0.15}}}, {"n": "Rubí hechizado", "foto": null, "nota": "Rubí y violeta translúcido con foil azul", "ficha": {"nombre": "Rubí hechizado", "semilla": 8080, "colores": {"cuerpo": "#A01E08", "secundario": "#7E58B8", "tono3": "#E4D8E4", "terciario": "#5A9CFF", "tinta": "#E0B030", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.7, "metal": 0, "degradado": 1, "degradadoModo": "capas", "nitidez": 0.7, "angulo": 0.7, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.3, "turbulencia": 0.8, "escala": 0.9, "remolino": 0.9, "nacar": 0}, "particulas": {"cantidad": 0.25, "forma": 0.2, "tamano": 0.35, "destello": 0.6, "foil": 0.8, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.85, "trazo": 0.4}}}, {"n": "Frasco de veneno", "foto": null, "nota": "Gris humo con núcleo de purpurina verde", "ficha": {"nombre": "Frasco de veneno", "semilla": 9090, "colores": {"cuerpo": "#8C8E84", "secundario": "#3A3B33", "tono3": null, "terciario": "#9BE85A", "tinta": "#111111", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.6, "metal": 0, "degradado": 0.5, "degradadoModo": "radial", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0, "turbulencia": 0.5, "escala": 0.5, "remolino": 0, "nacar": 0}, "particulas": {"cantidad": 0.5, "forma": 0, "tamano": 0.15, "destello": 0.7, "foil": 0, "nucleo": 0.82, "nivel": 0.6}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0, "tamano": 0.7, "trazo": 0.4}}}, {"n": "Sangre de escarabajo", "foto": null, "nota": "Rojo opaco moteado, números dorados", "ficha": {"nombre": "Sangre de escarabajo", "semilla": 1010, "colores": {"cuerpo": "#6E2A22", "secundario": "#2E0806", "tono3": null, "terciario": "#FFFFFF", "tinta": "#E0B040", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.6, "turbulencia": 0.6, "escala": 0.15, "remolino": 0.3, "nacar": 0}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.3, "tamano": 0.7, "trazo": 0.6}}}, {"n": "Humo y mica de oro", "foto": null, "nota": "Ahumado con mica dorada nacarada", "ficha": {"nombre": "Humo y mica de oro", "semilla": 1111, "colores": {"cuerpo": "#2E170C", "secundario": "#A08A3A", "tono3": "#6B3A10", "terciario": "#FFFFFF", "tinta": "#E8B830", "tintaMax": null, "aristas": null}, "cuerpo": {"translucidez": 0.35, "metal": 0, "degradado": 0, "degradadoModo": "vertical", "nitidez": 0, "angulo": 0, "esmerilado": 0, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.55, "turbulencia": 0.7, "escala": 0.8, "remolino": 1, "nacar": 0.7}, "particulas": {"cantidad": 0, "forma": 0, "tamano": 0.4, "destello": 0, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": true, "forzarLegible": false, "metal": 0.5, "tamano": 0.85, "trazo": 0.4}}}, {"n": "Dado Legendario", "foto": null, "nota": "El dado físico de Leyenda: resina violeta, magenta y azul con símbolos de plata (ficha final, mejor también con el motor de la app)", "ficha": {"nombre": "Dado Legendario", "semilla": 41204, "colores": {"cuerpo": "#9A40EC", "secundario": "#EC3AA4", "terciario": "#C4B6FF", "tinta": "#E8E6F0", "tono3": "#3446F0"}, "cuerpo": {"translucidez": 1.0, "metal": 0, "degradado": 0.9, "degradadoModo": "radial", "nitidez": 0, "angulo": 0.6, "esmerilado": 0.03, "arcoiris": 0, "brillo": 0, "bicolor": false}, "vetas": {"cantidad": 0.4, "turbulencia": 0.85, "escala": 0, "remolino": 0, "nacar": 0, "zona": 0}, "particulas": {"cantidad": 0.5, "forma": 0.06, "tamano": 0.08, "destello": 0.95, "foil": 0, "nucleo": 0, "nivel": 1}, "numeros": {"tipografia": "MODERNA", "contorno": false, "forzarLegible": false, "metal": 0.6, "tamano": 0.55, "margen": 0.2, "trazo": 0.5}}}]; // fichas finales de las fotos de Lucas (OUTPUTS/skins-referencias/ref-N.json) y sus diseños propios
 let st = base(); Object.assign(st, structuredClone(PRESETS[0]));
 const DADOS_UI = ["d20", "d6", "d10", "d%", "d4", "dL", "d8", "d12", "dF"];
-const ui = { especial: false, tab: "cuerpo", fondo: "fieltro", dado: (() => { try { const d = localStorage.getItem("laboratorio.dado"); return DADOS_UI.includes(d) ? d : "d20"; } catch (e) { return "d20"; } })() }; // dado: el que se ve (el último que se eligió en este navegador)
+const ui = { interior: false, especial: false, tab: "cuerpo", fondo: "fieltro", dado: (() => { try { const d = localStorage.getItem("laboratorio.dado"); return DADOS_UI.includes(d) ? d : "d20"; } catch (e) { return "d20"; } })() }; // dado: el que se ve (el último que se eligió en este navegador)
 const FONDOS = { fieltro: ["Fieltro", "radial-gradient(120% 90% at 50% 35%, #1f3b3a 0%, #142423 55%, #0d1615 100%)"], blanco: ["Blanco", "#f4f4f2"], gris: ["Gris", "#b9bcc0"], negro: ["Negro", "#0c0c0e"] };
 const get = p => p.split(".").reduce((o, k) => o[k], st);
 const set = (p, v) => { const k = p.split("."); k.slice(0, -1).reduce((o, x) => o[x], st)[k.at(-1)] = v; };
@@ -351,10 +385,14 @@ function desenfocar(d, T, r) {
     const i = (hor ? fila * T + col : col * T + fila) * 4; a[i] = Math.floor(sr / c); a[i + 1] = Math.floor(sg / c); a[i + 2] = Math.floor(sb / c); a[i + 3] = de[i + 3]; } };
   pasada(d, tmp, true); pasada(tmp, d, false);
 }
+// Giro de la pintura: [alrededor del eje vertical, hacia adelante, de costado], en grados. Sin campo o en [0, 0, 0] no cambia nada.
+function matrizGiroPintura(g) { if (!Array.isArray(g) || !g.some(a => Math.abs(+a || 0) > 0.01)) return null; const r = a => (+a || 0) * Math.PI / 180;
+  return mulM(girarEje([0, 0, 1], r(g[2])), mulM(girarEje([1, 0, 0], r(g[1])), girarEje([0, 1, 0], r(g[0])))); }
 function generarCara(clave, idx, T) {
   if (!ladoRef) ladoRef = 2 * malla("d20").marcos[0].radio;
   const m = malla(clave).marcos[idx], cb = st.cuerpo, v = st.vetas, pt = st.particulas, col = st.colores;
-  const C = hexToRgb(col.cuerpo), S = hexToRgb(col.secundario || col.cuerpo), T3 = col.tono3 ? hexToRgb(col.tono3) : null, seed = st.semilla | 0;
+  const C = hexToRgb(col.cuerpo), S = hexToRgb(col.secundario || col.cuerpo), T3 = col.tono3 ? hexToRgb(col.tono3) : null, seed = ((st.semillaPorDado && st.semillaPorDado[clave]) || st.semilla) | 0; // semilla por dado (04/12): otra colada para ese dado
+  const Rg = matrizGiroPintura((cb.giroPorDado && cb.giroPorDado[clave]) || cb.giro); // giro de la pintura (04/12, solo laboratorio): rota el diseño 3D respecto del dado
   const sc = 2 + (1 - v.escala) * 6, conV = v.cantidad > 0.01, b0 = cb.bicolor && idx % 2 === 1 ? S : C;
   const ang = (cb.angulo || 0) * Math.PI, dX = Math.sin(ang), dY = Math.cos(ang), nit = cb.nitidez || 0, rm = v.remolino || 0;
   const nuc = pt.nucleo || 0, PcN = hexToRgb(col.terciario || "#FFFFFF"), mk = nuc > 0.01 ? new Float32Array(T * T) : null, Rc = nuc * 0.8, Lv = 1 - 2 * (pt.nivel ?? 1);
@@ -364,7 +402,9 @@ function generarCara(clave, idx, T) {
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
     const u = (x + 0.5) / T, w = (y + 0.5) / T, du = (2 * u - 1) * m.radio, dv = (1 - 2 * w) * m.radio;
     // Punto del dado bajo este píxel (local, en radios): X a la derecha, Y arriba, Z hacia afuera.
-    const X = m.centro[0] + m.derecha[0] * du + m.arriba[0] * dv, Y = m.centro[1] + m.derecha[1] * du + m.arriba[1] * dv, Z = m.centro[2] + m.derecha[2] * du + m.arriba[2] * dv;
+    let X = m.centro[0] + m.derecha[0] * du + m.arriba[0] * dv, Y = m.centro[1] + m.derecha[1] * du + m.arriba[1] * dv, Z = m.centro[2] + m.derecha[2] * du + m.arriba[2] * dv;
+    const rLuz = clamp(Math.hypot(X, Y)); // la luz que atraviesa la resina no gira con la pintura
+    if (Rg) [X, Y, Z] = aplicar(Rg, [X, Y, Z]);
     const px0 = X, py0 = -Y, rr0 = clamp(Math.hypot(X, Y));
     let tt; if (cb.degradadoModo === "radial") tt = Math.pow(rr0, 1.3);
     else if (cb.degradadoModo === "capas") { const a = px0 * dX + py0 * dY, b = px0 * dY - py0 * dX; tt = clamp(0.5 + a * 0.85 + (fbm3(b * 1.8 + 5.3, a * 0.9 + 2.1, Z * 1.8, seed + 41) - 0.5) * 0.8); } // capas de colada que cruzan todo el dado
@@ -379,7 +419,7 @@ function generarCara(clave, idx, T) {
     const gr = !T3 ? C.map((ch, i) => lerp(ch, S[i], tt)) : tt < 0.5 ? C.map((ch, i) => lerp(ch, S[i], tt * 2)) : S.map((ch, i) => lerp(ch, T3[i], (tt - 0.5) * 2));
     let c = b0.map((ch, i) => lerp(ch, gr[i], cb.degradado));
     if (arc > 0.01) { const ra = hexToRgb(fromHsl(hC + (tt - 0.5) * 360 * arc, Math.max(sC, 0.45), clamp(lC, 0.28, 0.62))); c = c.map((ch, i) => lerp(ch, ra[i], Math.min(1, arc * 2))); }
-    if (cb.translucidez > 0.02) { const li = cb.translucidez * 0.38 * Math.pow(1 - rr0, 2) * (0.2 + 0.8 * Math.max(...c) / 255); c = c.map(ch => lerp(ch, 255, li)); } // luz que atraviesa la resina
+    if (cb.translucidez > 0.02) { const li = cb.translucidez * 0.38 * Math.pow(1 - rLuz, 2) * (0.2 + 0.8 * Math.max(...c) / 255); c = c.map(ch => lerp(ch, 255, li)); } // luz que atraviesa la resina
     const i = y * T + x;
     if (mk) { // núcleo de purpurina dentro de la resina, asentado abajo
       const dd = Math.hypot(px0, py0) + (fbm3(px0 * 2.2 + 3.1, py0 * 2.2 + 8.4, Z * 2.2, seed + 71) - 0.5) * 0.25, sup = Lv + (fbm3(px0 * 3 + 1.3, 4.2, Z * 3, seed + 73) - 0.5) * 0.18;
@@ -496,6 +536,10 @@ function pintarCifra(M, etq, px, rel, grosor, contorno, brillo, colBrillo) {
   const n = st.numeros, raya = etq.endsWith("."), cifra = raya ? etq.slice(0, -1) : etq, tz = n.trazo ?? 0.5, metal = n.metal || 0;
   ctx.save(); ponerM(M); ctx.font = fuente(px); ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
   const mm = ctx.measureText(cifra), top = -mm.actualBoundingBoxAscent, bot = mm.actualBoundingBoxDescent, y = -(top + bot) / 2, k = px / 92, kk = px / 100;
+  if (ui.interior) { // T6 · bajorrelieve (motor de prueba): borde de luz abajo a la derecha y de sombra arriba a la izquierda, corridos en pantalla
+    const d = Math.max(0.6, px / 70), a0 = ctx.globalAlpha;
+    for (const [dx, dy, c] of [[-d, -d, "rgba(0,0,0,0.5)"], [d, d, "rgba(255,255,255,0.55)"]]) { ponerM([M[0], M[1], M[2], M[3], M[4] + dx, M[5] + dy]); ctx.fillStyle = c; ctx.globalAlpha = a0; ctx.fillText(cifra, 0, y); }
+    ponerM(M); }
   const rR = raya ? (() => { const alto = Math.max(0.8, 3.4 * kk), ancho = Math.min(44 * kk, 0.62 * mm.width), medio = y + bot + 8 * kk; return [-ancho / 2, medio - alto / 2, ancho, alto]; })() : null;
   const dT = (tz - 0.5) * 2 * (tz < 0.5 ? 3 : 5) * k, esc = Math.max(Math.hypot(M[0], M[1]), Math.hypot(M[2], M[3])) * dpr;
   if (grosor > 0.01) { const lw = grosor * 22 * k + Math.max(0, 2 * dT); if (lw > 0.3) { ctx.lineWidth = lw; ctx.strokeStyle = contorno || legible(rel); ctx.strokeText(cifra, 0, y); if (rR) ctx.strokeRect(...rR); } }
@@ -523,14 +567,55 @@ function dibujarDado(clave) {
   const grosor = n0.contornoGrosor ?? (n0.contorno ? 0.5 : 0), pxNum = clave === "d4" ? tamanoD4() : tamanoNumeros(clave, grosor), tN = n0.tamano ?? 0.18;
   const V = vs.map(p => aplicar(giro, p)), P2 = V.map(p => proyectar(p, O));
   const cara3 = caras.map(f => ({ n: aplicar(giro, f.n), ce: aplicar(giro, f.centro) })), mira = i => dot(v3s(O, cara3[i].ce), cara3[i].n) > 0;
+  const pres = { hasta: performance.now() + 40, faltan: false };
+  // 10. Número o símbolo de la cara i (también lo usa la translucidez de prueba para los de atrás, T3).
+  const etiqueta = (i, luz) => { const f = caras[i], { n, ce } = cara3[i];
+    const valor = vals[i], tinta0 = col.tintaMax && valor === maxV ? col.tintaMax : col.tinta, fondo = cb.bicolor && i % 2 === 1 ? sec : col.cuerpo;
+    const tinta = !n0.forzarLegible || contraste(tinta0, fondo) >= 4.5 ? tinta0 : legible(fondo), rel = cb.brillo > 0.3 ? tinta : mix(mix("#000000", tinta, 0.7), tinta, luz);
+    const Pw = f.v.map(j => V[j]), arriba = direccionArriba(Pw, ce), der = a => norm(v3x(a, n));
+    if (clave === "dL") { // símbolo del Dado Legendario: lado de radioInterno·lerp(0,7; 0,95; tamaño) y el lado mayor del dibujo en 80 de ±50
+      const sm = SIMBOLOS[valor <= 7 ? "heptagrama" : valor <= 9 ? "yingyang" : "mega"], rI = v3l(v3s(v3m(v3a(Pw[0], Pw[1]), 0.5), ce)), k = 80 / Math.max(sm.w, sm.h);
+      const MS = afin(ce, der(arriba), arriba, rI * lerp(0.7, 0.95, tN), 50, O), trazar = () => sm.p.forEach(([d, regla]) => { const p2 = (sm.cache = sm.cache || {})[d] || (sm.cache[d] = new Path2D(d)); ctx.fill(p2, regla === "evenOdd" ? "evenodd" : "nonzero"); });
+      if (ui.interior) { const dd = 0.9; for (const [dx, dy, c] of [[-dd, -dd, "rgba(0,0,0,0.5)"], [dd, dd, "rgba(255,255,255,0.55)"]]) { ctx.save(); ponerM([MS[0], MS[1], MS[2], MS[3], MS[4] + dx, MS[5] + dy]); ctx.scale(k, k); ctx.translate(-sm.w / 2, -sm.h / 2); ctx.fillStyle = c; trazar(); ctx.restore(); } } // T6 · bajorrelieve
+      ctx.save(); ponerM(MS); ctx.scale(k, k); ctx.translate(-sm.w / 2, -sm.h / 2);
+      // Tinta metálica también en los símbolos (04/12, ref 12: el dado físico de Leyenda tiene los símbolos en plata). Con metal 0, tinta plana como antes.
+      const mN = n0.metal || 0; if (mN > 0.01) { const g = ctx.createLinearGradient(0, 0, sm.w, sm.h); g.addColorStop(0, mix(rel, "#FFFFFF", mN * 0.7)); g.addColorStop(0.4, rel); g.addColorStop(0.72, mix(rel, "#000000", mN * 0.4)); g.addColorStop(1, mix(rel, "#FFFFFF", mN * 0.25)); ctx.fillStyle = g; } else ctx.fillStyle = rel;
+      sm.p.forEach(([d, regla]) => { const p2 = (sm.cache = sm.cache || {})[d] || (sm.cache[d] = new Path2D(d)); ctx.fill(p2, regla === "evenOdd" ? "evenodd" : "nonzero"); }); ctx.restore(); return; }
+    if (clave === "d4") { // un número junto a cada vértice: el de la cara opuesta a ese vértice
+      f.v.forEach((j, k) => { const hacia = v3s(Pw[k], ce), a = norm(hacia); pintarCifra(afin(v3a(ce, v3m(hacia, 0.5)), der(a), a, ma.inr * 0.42, 50, O), etiquetaCara("d4", j), pxNum, rel, grosor, col.contorno, cb.brillo, sec); }); return; }
+    const etq = etiquetaCara(clave, i); if (etq) pintarCifra(afin(ce, der(arriba), arriba, radioInscrito(Pw, ce), 50, O), etq, pxNum, rel, grosor, col.contorno, cb.brillo, sec); };
+  const prueba = ui.interior && cb.translucidez > 0.02;
   ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineJoin = "round"; ctx.lineCap = "round";
-  if (cb.translucidez > 0.02) { // translúcido: primero las caras de atrás, oscuras, con sus aristas claras que se ven a través
+  if (cb.translucidez > 0.02 && !prueba) { // translúcido: primero las caras de atrás, oscuras, con sus aristas claras que se ven a través
     const fondo = mix("#000000", col.cuerpo, 0.28), linea = mix(col.cuerpo, "#FFFFFF", 0.35);
     caras.forEach((f, i) => { if (mira(i)) return; camino(f.v.map(j => P2[j])); ctx.fillStyle = fondo; ctx.fill(); ctx.globalAlpha = 0.4 * cb.translucidez; ctx.strokeStyle = linea; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = 1; }); }
   ctx.restore();
+  if (prueba) { // TRANSLUCIDEZ DE PRUEBA (04/12, T1–T3 del análisis del laboratorio). Solo vista: la ficha no cambia y la app todavía no lo dibuja.
+    const t = cb.translucidez, C = hexToRgb(col.cuerpo).map(v => v / 255), linea = mix(col.cuerpo, "#FFFFFF", 0.45);
+    const lejos = i => dot(v3s(cara3[i].ce, O), CAM.adelante);
+    caras.map((_, i) => i).filter(i => !mira(i)).sort((a, b) => lejos(b) - lejos(a)).forEach(i => { // de la más lejana a la más cercana
+      const f = caras[i], { n, ce } = cara3[i], pts = f.v.map(j => P2[j]);
+      // T1 · interior luminoso: la luz entra por las caras que miran a la luz y atraviesa la resina (Beer–Lambert: color^espesor, más saturado)
+      const lf = Math.max(0, dot(n, LUZ)), brilloI = 0.55 + 0.85 * lf, interior = rgbToHex(C.map(v => clamp(Math.pow(v, 1.25) * brilloI) * 255));
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); camino(pts); ctx.clip(); ctx.fillStyle = interior; ctx.fill();
+      // T2 · la textura de esa cara vista desde adentro (espejada sola por la proyección). Sin desenfoque: costaba 10 veces más por cuadro y no se notaba
+      const cv = texturaCara(clave, i, pres), mc = ma.marcos[i], Tq = cv.T;
+      ponerM(afin(ce, aplicar(giro, mc.derecha), aplicar(giro, mc.arriba), mc.radio, Tq / 2, O)); ctx.translate(-Tq / 2, -Tq / 2);
+      ctx.globalAlpha = 0.6 * t; ctx.drawImage(cv.cuerpo, 0, 0); if (cv.nucleo) { ctx.globalAlpha = 0.8; ctx.drawImage(cv.nucleo, 0, 0); }
+      ctx.filter = "none"; ctx.globalAlpha = 0.25 * lf; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "screen"; ctx.fillStyle = interior; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+      ctx.restore();
+      // T3 · el símbolo o número de atrás, tenue y espejado
+      ctx.save(); ctx.globalAlpha = 0.35 * t; etiqueta(i, 0.9); ctx.restore();
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); camino(pts); ctx.globalAlpha = 0.3 * t; ctx.strokeStyle = linea; ctx.lineWidth = 1.1; ctx.stroke(); ctx.restore();
+    }); }
+  if (prueba) { // T7 · refracción: lo de atrás se ve un poco agrandado hacia el centro del dado, como a través de una lente
+    const sil = envolvente(P2), cx = sil.reduce((a, q) => a + q[0], 0) / sil.length, cy = sil.reduce((a, q) => a + q[1], 0) / sil.length, f = 1 + 0.12 * cb.translucidez;
+    if (!copiaLente || copiaLente.width !== lienzo.width || copiaLente.height !== lienzo.height) { copiaLente = document.createElement("canvas"); copiaLente.width = lienzo.width; copiaLente.height = lienzo.height; }
+    const cg = copiaLente.getContext("2d"); cg.setTransform(1, 0, 0, 1, 0, 0); cg.clearRect(0, 0, copiaLente.width, copiaLente.height); cg.drawImage(lienzo, 0, 0);
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); camino(sil); ctx.clip(); ctx.clearRect(0, 0, W, H);
+    ctx.translate(cx, cy); ctx.scale(f, f); ctx.translate(-cx, -cy); ctx.drawImage(copiaLente, 0, 0, W, H); ctx.restore(); }
   // Sombreado.escalaLuz: la cara visible más iluminada queda al 100 % y las demás bajan en proporción (k entre 1 y 3). El reflejo sigue sin k.
   const kLuz = clamp(1 / Math.max(1e-3, ...caras.map((_, i) => mira(i) ? Math.max(0, dot(cara3[i].n, LUZ)) : 0)), 1, 3);
-  const pres = { hasta: performance.now() + 40, faltan: false };
   caras.forEach((f, i) => {
     if (!mira(i)) return;
     const { n, ce } = cara3[i], pts = f.v.map(j => P2[j]), vista = norm(v3s(O, ce)), medio = norm(v3a(LUZ, vista));
@@ -539,7 +624,7 @@ function dibujarDado(clave) {
     const enTextura = () => { ponerM(MT); ctx.translate(-Tq / 2, -Tq / 2); }, velo = (c, a) => { if (a <= 0.004) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = c; ctx.globalAlpha = clamp(a); ctx.fillRect(0, 0, lienzo.width, lienzo.height); ctx.globalAlpha = 1; };
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); camino(pts); ctx.clip();
     // 1. Cuerpo (más transparente cuanto más translúcido) y núcleo opaco.
-    enTextura(); ctx.imageSmoothingQuality = "high"; ctx.globalAlpha = 1 - cb.translucidez * 0.42; ctx.drawImage(cv.cuerpo, 0, 0); ctx.globalAlpha = 1; if (cv.nucleo) ctx.drawImage(cv.nucleo, 0, 0);
+    enTextura(); ctx.imageSmoothingQuality = "high"; ctx.globalAlpha = 1 - cb.translucidez * (prueba ? 0.55 : 0.42); ctx.drawImage(cv.cuerpo, 0, 0); ctx.globalAlpha = 1; if (cv.nucleo) ctx.drawImage(cv.nucleo, 0, 0);
     // 2. Sombra según la luz (el brillo la levanta, el metal oscurece lo que no mira a la luz). 3. Esmerilado: velo lechoso.
     velo("#000000", clamp(((1 - luz) * (1 - cb.brillo * 0.65) + cb.metal * 0.3 * (1 - dif)) * 0.85));
     if (esm > 0.01) velo("#FFFFFF", esm * (0.08 + 0.16 * dif));
@@ -548,6 +633,7 @@ function dibujarDado(clave) {
     // 5. Reflejo: chico y fuerte en la resina, ancho en lo translúcido, metálico en el metal.
     const luzB = (0.1 * Math.pow(spec, 60) + cb.translucidez * 0.6 * Math.pow(spec, 16)) * (1 - esm * 0.9) + cb.metal * 0.85 * Math.pow(spec, 30);
     if (luzB > 0.01) velo("#FFFFFF", Math.min(0.9, luzB));
+    const perfil = 1 - Math.max(0, dot(n, vista)); if (prueba) velo(mix(col.cuerpo, "#FFFFFF", 0.6), 0.55 * cb.translucidez * Math.pow(perfil, 2.5)); // T5 · Fresnel (luz teñida por la resina, como en la foto)
     enTextura();
     // 6. Brillo metálico: una franja clara en diagonal.
     if (cb.metal > 0.05) { const g = ctx.createLinearGradient(0, 0, Tq, Tq); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, `rgba(255,255,255,${clamp(cb.metal * (0.1 + 0.3 * Math.pow(spec, 10)))})`); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(-Tq * 0.25, -Tq * 0.25, Tq * 1.5, Tq * 1.5); }
@@ -561,18 +647,10 @@ function dibujarDado(clave) {
     // 9. Aristas (con resplandor del color secundario si la ficha brilla).
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineJoin = "round"; ctx.lineCap = "round"; camino(pts);
     if (brilla) { ctx.globalAlpha = 0.3 * cb.brillo; ctx.strokeStyle = sec; ctx.lineWidth = 6 * cb.brillo; ctx.stroke(); ctx.globalAlpha = 1; ctx.strokeStyle = mix(arista, sec, cb.brillo); } else ctx.strokeStyle = arista;
-    ctx.lineWidth = anchoA; ctx.stroke(); ctx.restore();
-    // 10. Número o símbolo.
-    const valor = vals[i], tinta0 = col.tintaMax && valor === maxV ? col.tintaMax : col.tinta, fondo = cb.bicolor && i % 2 === 1 ? sec : col.cuerpo;
-    const tinta = !n0.forzarLegible || contraste(tinta0, fondo) >= 4.5 ? tinta0 : legible(fondo), rel = cb.brillo > 0.3 ? tinta : mix(mix("#000000", tinta, 0.7), tinta, luz);
-    const Pw = f.v.map(j => V[j]), arriba = direccionArriba(Pw, ce), der = a => norm(v3x(a, n));
-    if (clave === "dL") { // símbolo del Dado Legendario: lado de radioInterno·lerp(0,7; 0,95; tamaño) y el lado mayor del dibujo en 80 de ±50
-      const sm = SIMBOLOS[valor <= 7 ? "heptagrama" : valor <= 9 ? "yingyang" : "mega"], rI = v3l(v3s(v3m(v3a(Pw[0], Pw[1]), 0.5), ce)), k = 80 / Math.max(sm.w, sm.h);
-      ctx.save(); ponerM(afin(ce, der(arriba), arriba, rI * lerp(0.7, 0.95, tN), 50, O)); ctx.scale(k, k); ctx.translate(-sm.w / 2, -sm.h / 2); ctx.fillStyle = rel;
-      sm.p.forEach(([d, regla]) => { const p2 = (sm.cache = sm.cache || {})[d] || (sm.cache[d] = new Path2D(d)); ctx.fill(p2, regla === "evenOdd" ? "evenodd" : "nonzero"); }); ctx.restore(); return; }
-    if (clave === "d4") { // un número junto a cada vértice: el de la cara opuesta a ese vértice
-      f.v.forEach((j, k) => { const hacia = v3s(Pw[k], ce), a = norm(hacia); pintarCifra(afin(v3a(ce, v3m(hacia, 0.5)), der(a), a, ma.inr * 0.42, 50, O), etiquetaCara("d4", j), pxNum, rel, grosor, col.contorno, cb.brillo, sec); }); return; }
-    const etq = etiquetaCara(clave, i); if (etq) pintarCifra(afin(ce, der(arriba), arriba, radioInscrito(Pw, ce), 50, O), etq, pxNum, rel, grosor, col.contorno, cb.brillo, sec);
+    ctx.lineWidth = anchoA; ctx.stroke();
+    if (prueba) { ctx.strokeStyle = mix(col.cuerpo, "#FFFFFF", 0.75); ctx.globalAlpha = cb.translucidez * (0.25 + 0.5 * perfil); ctx.lineWidth = 0.8; ctx.stroke(); ctx.globalAlpha = 1; } // T5 · filo de luz en la arista
+    ctx.restore();
+    etiqueta(i, luz);
   });
   if (pres.faltan) { clearTimeout(repintar); repintar = setTimeout(dibujar, Math.max(0, 190 - (performance.now() - ultimoCambio))); }
 }
@@ -583,11 +661,24 @@ function sombraPiso(clave) {
   const pts = V.map(p => { const t = (p[1] - y0) / LUZ[1]; return proyectar([p[0] - LUZ[0] * t, y0, p[2] - LUZ[2] * t], O); }).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cruz = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), media = lista => { const h = []; for (const q of lista) { while (h.length >= 2 && cruz(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); } h.pop(); return h; };
   const env = [...media(pts), ...media(pts.slice().reverse())]; if (env.length < 3) return; // envolvente convexa (cadena monótona de Andrew)
-  ctx.fillStyle = `rgba(0,0,0,${0.45 * (st.cuerpo.translucidez > 0.3 ? 0.6 : 1) * 0.75})`; camino(env); ctx.fill();
+  const t = st.cuerpo.translucidez;
+  if (!(ui.interior && t > 0.02)) { ctx.fillStyle = `rgba(0,0,0,${0.45 * (t > 0.3 ? 0.6 : 1) * 0.75})`; camino(env); ctx.fill(); return; }
+  // T4 · motor de prueba: la sombra toma el color de la resina y la luz que la atraviesa se junta en una mancha clara (cáustica)
+  const c = hexToRgb(mix(st.colores.cuerpo, "#000000", 0.35)); ctx.save(); camino(env); ctx.clip();
+  ctx.fillStyle = `rgba(${c.join(",")},${0.34 * (1 - 0.35 * t)})`; ctx.fill();
+  const cx = env.reduce((a, q) => a + q[0], 0) / env.length, cy = env.reduce((a, q) => a + q[1], 0) / env.length, apoyo = proyectar([0, y0, 0].map((v, i) => i === 1 ? v : V.reduce((a, p) => a + p[i], 0) / V.length), O);
+  const fx = lerp(cx, apoyo[0], 0.35), fy = lerp(cy, apoyo[1], 0.35), r = 0.38 * Math.max(...env.map(q => Math.hypot(q[0] - cx, q[1] - cy)));
+  const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, r), cl = hexToRgb(mix(st.colores.cuerpo, "#FFFFFF", 0.55)).join(",");
+  g.addColorStop(0, `rgba(${cl},${0.55 * t})`); g.addColorStop(1, `rgba(${cl},0)`); ctx.globalCompositeOperation = "screen"; ctx.fillStyle = g; ctx.fillRect(fx - r, fy - r, 2 * r, 2 * r); ctx.restore();
 }
+// Envolvente convexa de puntos 2D (cadena monótona de Andrew), para la silueta del dado (T7).
+const envolvente = P => { const pts = P.map(q => q.slice()).sort((a, b) => a[0] - b[0] || a[1] - b[1]), cruz = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const media = l => { const h = []; for (const q of l) { while (h.length >= 2 && cruz(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); } h.pop(); return h; };
+  return [...media(pts), ...media(pts.slice().reverse())]; };
+let copiaLente = null;
 let pend = false;
 function dibujar() { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false;
-  const f = JSON.stringify([st.colores, st.cuerpo, st.vetas, st.particulas, st.semilla]);
+  const f = JSON.stringify([st.colores, st.cuerpo, st.vetas, st.particulas, st.semilla, st.semillaPorDado || null]);
   if (f !== firmaTex) { texs = new Map(); firmaTex = f; ultimoCambio = performance.now(); }
   if (!giro) giro = giroInicial(ui.dado);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, lienzo.width, lienzo.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -614,6 +705,7 @@ function hoy() {
   const rasgos = [["particulas", p.cantidad > 0.2, p.forma >= 0.4 ? "salpicaduras (splatter)" : "purpurina"], ["vetas", v.cantidad > 0.2, v.turbulencia > 0.6 ? "nebulosa" : "vetas"], ["translucidez", cb.translucidez > 0.2, "translucidez"], ["metal", cb.metal > 0.2, "metal"], ["brillo", cb.brillo > 0.2, "brillo nocturno"], ["bicolor", cb.bicolor, "caras alternadas"], ["degradado", cb.degradado > 0.2, "degradado"], ["tono3", !!c.tono3 && cb.degradado > 0.2, "3.er tono del degradado"], ["radial", cb.degradadoModo === "radial" && cb.degradado > 0.2, "degradado radial"], ["foil", (p.foil || 0) > 0.2 && p.cantidad > 0.05, "foil metálico"],
     ["capas", cb.degradadoModo === "capas" && cb.degradado > 0.2, "capas de colada"], ["nitidez", (cb.nitidez || 0) > 0.2 && cb.degradado > 0.2, "franjas nítidas"], ["esmerilado", (cb.esmerilado || 0) > 0.2, "acabado esmerilado"], ["arcoiris", (cb.arcoiris || 0) > 0.15, "resina arcoíris"],
     ["remolino", (v.remolino || 0) > 0.2 && v.cantidad > 0.2, "remolinos (humo)"], ["metalNum", (s.numeros.metal || 0) > 0.2, "números metálicos"], ["numGrandes", (s.numeros.tamano ?? 0.18) > 0.3, "números grandes"], ["tintaMax", !!c.tintaMax, "color propio del número máximo"], ["trazo", Math.abs((s.numeros.trazo ?? 0.5) - 0.5) > 0.15, "grosor de trazo propio"], ["nucleo", (p.nucleo || 0) > 0.1 && p.cantidad > 0.05, "núcleo de purpurina"], ["nacar", (v.nacar || 0) > 0.1 && v.cantidad > 0.1, "mica nacarada en las vetas"], ["zona", (v.zona || 0) > 0.15 && v.cantidad > 0.1, "vetas juntas en una zona"]];
+  rasgos.push(["giro", !!(cb.giro || cb.giroPorDado), "giro de la pintura (la app aún no lo lee)"], ["semillaDado", !!s.semillaPorDado, "colada por dado (la app aún no la lee)"]);
   const pierde = rasgos.filter(([k, on]) => on && k !== usa).map(r => r[2]);
   const L = h => "0xFF" + h.replace("#", "") + "L", partes = [`"${slug(s.nombre)}"`, `"${s.nombre.replace(/"/g, "'")}"`, `EstiloSkin.${estilo}`, L(c.cuerpo), L(c.tinta)];
   if (c2) partes.push(`color2 = ${L(c2)}`); if (c.aristas) partes.push(`borde = ${L(c.aristas)}`); if (s.numeros.tipografia !== "CLASICA") partes.push(`tipografia = Tipografia.${s.numeros.tipografia}`);
@@ -630,7 +722,7 @@ function ponerColor(hex) { st.colores[ui.tab] = hex; todo(); }
 ESPECTROS.forEach(([cont, p, iz, de]) => { const d = document.createElement("div"); d.className = "esp";
   d.innerHTML = `<div class="ends"><span>${iz}</span><b data-v="${p}"></b><span>${de}</span></div><input type="range" min="0" max="100" data-p="${p}" aria-label="${iz} a ${de}">`;
   d.querySelector("input").addEventListener("input", e => { set(p, e.target.value / 100); sync(); dibujar(); }); $(cont).append(d); });
-function sync() {
+function sync() { syncGiro();
   document.querySelectorAll("[data-p]").forEach(i => { i.value = Math.round(get(i.dataset.p) * 100); });
   document.querySelectorAll("[data-v]").forEach(b => { b.textContent = Math.round(get(b.dataset.v) * 100) + " %"; });
   $("tabs").replaceChildren(...COLS.map(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.className = "tab"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", ui.tab === k ? "true" : "false");
@@ -646,9 +738,10 @@ function sync() {
   $("modoDeg").replaceChildren(...[["vertical", "Degradado vertical"], ["radial", "Degradado radial (centro → esquinas)"], ["capas", "Capas de colada (franjas)"]].map(([m, t]) => chip(t, (st.cuerpo.degradadoModo || "vertical") === m, () => { st.cuerpo.degradadoModo = m; if (st.cuerpo.degradado < 0.3) st.cuerpo.degradado = 0.75; todo(); }))); if (document.activeElement !== $("nombre")) $("nombre").value = st.nombre;
   const h = hoy(), cont = contraste(st.colores.tinta, st.colores.cuerpo);
   $("kotlin").textContent = h.linea; $("json").textContent = JSON.stringify(ficha(), null, 2);
-  $("perdida").innerHTML = h.pierde.length ? `<span class="mal">Con el código de hoy se pierde: ${h.pierde.join(", ")}.</span>` : `<span class="ok">Entra completo con el código de hoy.</span>`;
+  $("destino").innerHTML = `Archivo sugerido: <code>assets/skins/${slug(st.nombre)}.json</code>`;
+  $("perdida").innerHTML = h.pierde.length ? `<span class="mal">Sin ficha (pintor de siempre) se pierde: ${h.pierde.join(", ")}.</span>` : `<span class="ok">Entra completo incluso sin ficha.</span>`;
   const capas = [st.vetas.cantidad > 0.2, st.particulas.cantidad > 0.2, st.cuerpo.translucidez > 0.2, st.cuerpo.metal > 0.2, st.cuerpo.brillo > 0.2, st.cuerpo.degradado > 0.2].filter(Boolean).length;
-  $("ficha").innerHTML = [["Hoy entra como", h.estilo.replace("_", " ").toLowerCase()], ["Capas activas", capas + (capas > 1 ? " · combinación nueva" : "")],
+  $("ficha").innerHTML = [["Sin ficha entra como", h.estilo.replace("_", " ").toLowerCase()], ["Capas activas", capas + (capas > 1 ? " · combinación nueva" : "")],
     ["Números", cont >= 4.5 ? `<span class="ok">${cont.toFixed(1)}:1 · se lee bien</span>` : `<span class="mal">${cont.toFixed(1)}:1 · ${st.numeros.forzarLegible ? "pasa a " + (legible(st.colores.cuerpo) === "#000000" ? "negro" : "blanco") : "la app hoy lo cambiaría a " + (legible(st.colores.cuerpo) === "#000000" ? "negro" : "blanco")}</span>`],
     ["Semilla", st.semilla]].map(([k, v]) => `<div class="dato"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
   pintarBiblio();
@@ -664,6 +757,7 @@ $("forzar").addEventListener("change", e => { st.numeros.forzarLegible = e.targe
 $("nombre").addEventListener("input", e => { st.nombre = e.target.value || "Mi dado"; sync(); });
 $("semilla").addEventListener("click", () => { st.semilla = Math.floor(Math.random() * 99999); todo(); });
 $("especial").addEventListener("change", e => { ui.especial = e.target.checked; dibujar(); });
+$("interior").addEventListener("change", e => { ui.interior = e.target.checked; dibujar(); });
 // Girar solo: el dado da vueltas despacio alrededor de un eje inclinado, así pasan todas las caras (decisión de Lucas, 03/12: la luz queda fija).
 const EJE_GIRO = norm([0.25, 1, 0.15]);
 let anim = null; $("auto").addEventListener("change", e => { if (e.target.checked) { let t0 = performance.now(); const paso = t => { const dt = Math.min(0.05, (t - t0) / 1000); t0 = t; if (giro) giro = ortonormal(mulM(girarEje(EJE_GIRO, 0.6 * dt), giro)); dibujar(); anim = requestAnimationFrame(paso); }; anim = requestAnimationFrame(paso); } else cancelAnimationFrame(anim); });
@@ -912,17 +1006,341 @@ function ponerFondo(f) { ui.fondo = FONDOS[f] ? f : (/^#[0-9a-f]{6}$/i.test(f) ?
   $("fondos").replaceChildren(...Object.entries(FONDOS).map(([k, [t]]) => chip("Fondo " + t.toLowerCase(), ui.fondo === k, () => ponerFondo(k)))); }
 ponerFondo("fieltro");
 // Selector del dado (decisión de Lucas, 03/12: se ve uno solo, el que se elige, y al volver abre el último elegido).
-function elegirDado(k) { ui.dado = k; giro = null; try { localStorage.setItem("laboratorio.dado", k); } catch (e) {} pintarDados(); dibujar(); }
-function pintarDados() { $("tiposDado").replaceChildren(...DADOS_UI.map(k => chip(k, ui.dado === k, () => elegirDado(k)))); }
-pintarDados();
+// Se llaman elegirTipo y pintarTipos (04/12): con los nombres elegirDado y pintarDados pisaban a las funciones de la foto
+// (mismo bloque, gana la última declaración) y el análisis de foto dejaba de funcionar.
+function elegirTipo(k) { ui.dado = k; giro = null; try { localStorage.setItem("laboratorio.dado", k); } catch (e) {} pintarTipos(); dibujar(); }
+function pintarTipos() { $("tiposDado").replaceChildren(...DADOS_UI.map(k => chip(k, ui.dado === k, () => elegirTipo(k)))); }
+pintarTipos();
 pintarRefs();
+// ---------- Números de un solo color: tinta, giro común y retoques por dado (04/12, ideas de Lucas; solo laboratorio) ----------
+// La legibilidad de la app compara la tinta con el color de cuerpo plano. Acá se mide contra la pintura real que queda debajo de cada número.
+// Tres palancas, en orden: 1) elegir la tinta más parecida a la original que se lea en todas las caras; 2) un giro común de la pintura que deje
+// limpios la mayor cantidad de dados; 3) para los dados que todavía tienen números ilegibles, un giro propio (cuerpo.giroPorDado).
+const SET_GIRO = ["d4", "d6", "d8", "d10", "d%", "d12", "d20"], T_GIRO = 24;
+// Objetivo de legibilidad (04/12, 16:30, pregunta de Lucas: ¿y si no se pide el 100 %?). Por defecto, estricto como antes.
+// pct: parte de los números que tiene que leerse (umbral:1 o más); piso: ningún número por debajo, ni los tolerados;
+// extremos: el máximo y el mínimo de cada dado siempre se leen; protegidos: otros valores que siempre se leen ("d6:6", "10");
+// dados: qué dados cuentan (los del sistema), o null para todo el set.
+ui.objetivo = ui.objetivo || { pct: 1, piso: 0, umbral: 3, extremos: true, protegidos: "", dados: null, criterio: "luz", luzMin: 1.4, deMin: 30 };
+const dadosSet = () => (ui.objetivo.dados && ui.objetivo.dados.length) ? ui.objetivo.dados : SET_GIRO;
+function esProtegido(clave, valor) { const o = ui.objetivo, vals = VALORES[clave];
+  if (o.extremos && (valor === Math.max(...vals) || valor === Math.min(...vals))) return true;
+  return leerExcluir(o.protegidos).some(e => e.v === valor && (!e.dado || e.dado === clave)); }
+ui.giroSet = ui.giroSet || false;
+function leerExcluir(txt) { return String(txt || "").split(/[,;\s]+/).filter(Boolean).map(t => { const m = t.match(/^(d%|d\d+|dL|dF):(\d+)$/i); return m ? { dado: m[1].toLowerCase() === "dl" ? "dL" : m[1].toLowerCase() === "df" ? "dF" : m[1].toLowerCase(), v: +m[2] } : /^\d+$/.test(t) ? { dado: null, v: +t } : null; }).filter(Boolean); }
+// Zonas de cada número en la textura chica: un disco del tamaño del número (en el d4, tres discos hacia las esquinas).
+function zonasNumeros(clave, excl) { const ma = malla(clave), vals = VALORES[clave], maxV = Math.max(...vals), grosor = st.numeros.contornoGrosor ?? (st.numeros.contorno ? 0.5 : 0);
+  const h = clave === "d4" ? tamanoD4() : tamanoNumeros(clave, grosor);
+  return ma.marcos.map((m, i) => { const f = ma.caras[i], P = f.v.map(j => ma.vs[j]);
+    const rIns = Math.min(...P.map((p, k) => v3l(v3s(v3m(v3a(p, P[(k + 1) % P.length]), 0.5), f.centro))));
+    const regla = (st.colores.tintaMax && vals[i] === maxV) || excl.some(e => e.v === vals[i] && (!e.dado || e.dado === clave));
+    const rr = clamp(0.6 * h / 50 * rIns / m.radio, 0.12, 0.65), centros = clave === "d4"
+      ? P.map(p => { const d = v3s(p, f.centro); return [0.55 * dot(d, m.derecha) / m.radio, 0.55 * dot(d, m.arriba) / m.radio]; }) : [[0, 0]];
+    const px = []; for (let y = 0; y < T_GIRO; y++) for (let x = 0; x < T_GIRO; x++) { const u = (x + 0.5) / T_GIRO * 2 - 1, w = 1 - (y + 0.5) / T_GIRO * 2;
+      if (centros.some(([cu, cw]) => Math.hypot(u - cu, w - cw) <= (clave === "d4" ? rr * 0.8 : rr))) px.push(y * T_GIRO + x); }
+    const rc = 0.95 * rIns / m.radio, pxCara = []; for (let y = 0; y < T_GIRO; y++) for (let x = 0; x < T_GIRO; x++) { const u = (x + 0.5) / T_GIRO * 2 - 1, w = 1 - (y + 0.5) / T_GIRO * 2; if (Math.hypot(u, w) <= rc) pxCara.push(y * T_GIRO + x); }
+    return { i, valor: vals[i], px, pxCara, regla }; }); }
+const lumRgb = (r, g, b) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+// Luminancias de la pintura debajo de cada número (con el giro que tenga la ficha en ese momento).
+// Criterio "color" (04/12, 18:53, aprobado por Lucas): un píxel se lee si el contraste de luz es ≥ 3:1, o si es ≥ 1,4:1 y la diferencia
+// de color (ΔE76) es ≥ 30 en visión típica Y en daltonismo rojo-verde simulado (protanopía y deuteranopía, Machado 2009, severidad total).
+// Calibración: dorado sobre rojo a 1,5:1 se lee en visión típica (ΔE 51) pero no en deuteranopía (ΔE 14); a 2,5:1 sí (32).
+// El piso de luz es 1,4 y no 1,5: celeste sobre oliva a 1,5:1 nominal mide un poco menos sobre la textura, y Lucas lo vio legible.
+const SIM_DALT = { p: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  d: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]] };
+const linC = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+function labLin([r, g, b]) { const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, c = x => Math.min(1, Math.max(0, x));
+  r = c(r); g = c(g); b = c(b); const X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), Y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), Z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }
+const simLin = (v, m) => m.map(f => f[0] * v[0] + f[1] * v[1] + f[2] * v[2]);
+const tresLab = lin => [labLin(lin), labLin(simLin(lin, SIM_DALT.p)), labLin(simLin(lin, SIM_DALT.d))]; // típica, protanopía, deuteranopía
+function pixelNum(d, q) { const lin = [linC(d[q * 4]), linC(d[q * 4 + 1]), linC(d[q * 4 + 2])]; return { L: 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2], labs: tresLab(lin) }; }
+function muestrasNumeros(dados, excl) { const out = [];
+  for (const clave of dados) for (const z of zonasNumeros(clave, excl)) { if (z.regla) continue;
+    const d = generarCara(clave, z.i, T_GIRO).cuerpo.getContext("2d").getImageData(0, 0, T_GIRO, T_GIRO).data, px = z.px.map(q => pixelNum(d, q));
+    out.push({ clave, valor: z.valor, L: px.map(x => x.L), labs: px.map(x => x.labs) }); }
+  return out; }
+// Contraste de cada número contra su fondo real: el percentil 15 de los píxeles del disco (lo peor que se ve, sin un píxel suelto).
+// Con contorno, cada píxel se lee si contrasta la tinta o el borde; un borde fino cuenta menos (a 0,35 de grosor ya cuenta entero).
+const contornoActual = () => { const g = st.numeros.contornoGrosor ?? (st.numeros.contorno ? 0.5 : 0); return g > 0.01 ? { color: st.colores.contorno || legible(st.colores.tinta), g } : null; };
+function evaluarNumeros(muestras, tinta, cont = contornoActual()) { const Lt = lumi(tinta), porDado = {}, Lo = cont ? lumi(cont.color) : 0, w = cont ? Math.min(1, cont.g / 0.35) : 0;
+  const cr = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const ob0 = ui.objetivo, color = ob0.criterio === "color", Ucol = ob0.umbral || 3, luzMin = ob0.luzMin ?? 1.4, deMin = ob0.deMin ?? 30;
+  const labT = color ? tresLab(hexToRgb(tinta).map(linC)) : null, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  // Con el criterio de color, un píxel con poco contraste de luz pero un color bien distinto (también para daltonismo rojo-verde) cuenta como legible.
+  const efectivo = (L, labs) => { const c = cr(L, Lt); if (!color || c >= Ucol || c < luzMin || !labs) return c;
+    return Math.min(dist(labT[0], labs[0]), dist(labT[1], labs[1]), dist(labT[2], labs[2])) >= deMin ? Ucol : c; };
+  const caras = muestras.map(s => { const cs = s.L.map((L, i) => cont ? Math.max(efectivo(L, s.labs && s.labs[i]), 1 + (cr(L, Lo) - 1) * w) : efectivo(L, s.labs && s.labs[i])).sort((a, b) => a - b); return { clave: s.clave, valor: s.valor, c: cs[Math.floor(cs.length * 0.15)] || 21 }; });
+  const ob = ui.objetivo, U = ob.umbral || 3, piso = ob.piso || 0, pct = ob.pct ?? 1;
+  caras.forEach(c => { c.prot = esProtegido(c.clave, c.valor); const p = porDado[c.clave] = porDado[c.clave] || { bajo3: 0, bajo45: 0, total: 0, protMal: 0, bajoPiso: 0 }; p.total++;
+    if (c.c < U) p.bajo3++; if (c.c < 4.5) p.bajo45++; if (c.prot && c.c < U) p.protMal++; if (c.c < piso) p.bajoPiso++; });
+  // Déficit: lo que falta para cumplir el objetivo. Un protegido ilegible pesa más que un número bajo el piso, y este más que uno tolerado de más.
+  const def = x => x.protMal * 1e4 + x.bajoPiso * 100 + Math.max(0, x.bajo3 - Math.floor((1 - pct) * x.total + 1e-9));
+  Object.values(porDado).forEach(p => { p.deficit = def(p); });
+  caras.sort((a, b) => a.c - b.c);
+  const r = { peor: caras[0] ? caras[0].c : 21, peorCara: caras[0] || null, bajo3: caras.filter(c => c.c < U).length, bajo45: caras.filter(c => c.c < 4.5).length, total: caras.length,
+    protMal: caras.filter(c => c.prot && c.c < U).length, bajoPiso: caras.filter(c => c.c < piso).length,
+    media: caras.reduce((a, c) => a + Math.min(c.c, 21), 0) / (caras.length || 1), porDado, limpios: Object.values(porDado).filter(p => !p.bajo3).length, dados: Object.keys(porDado).length };
+  r.deficit = def(r); r.cumple = r.deficit === 0; r.legibles = r.total ? 1 - r.bajo3 / r.total : 1;
+  // Lo que ve el jugador: en una tirada de un dado al azar del set, cuántas veces queda arriba un número difícil de leer.
+  const pd = Object.values(porDado); r.tiradasDificiles = pd.length ? pd.reduce((a, p) => a + p.bajo3 / p.total, 0) / pd.length : 0;
+  r.ilegibles = caras.filter(c => c.c < U).map(c => `${c.valor} del ${c.clave}`);
+  return r; }
+const medirNumeros = (dados, excl, tinta = st.colores.tinta) => evaluarNumeros(muestrasNumeros(dados, excl), tinta);
+// Mejor = más dados sin ningún número ilegible; después menos números bajo 3:1 (umbral de texto grande, como los números del dado),
+// después menos bajo 4,5:1 (el de la app) y, a igualdad, el peor número más legible.
+const puntaje = m => -m.deficit * 1e7 + m.limpios * 1e5 - m.bajo3 * 1000 - m.bajo45 * 30 + Math.min(m.peor, 21) + m.media * 0.01;
+const mejoraReal = (a, b) => b.deficit < a.deficit || (b.deficit === a.deficit && (b.limpios > a.limpios || (b.limpios === a.limpios && (b.bajo3 < a.bajo3 || (b.bajo3 === a.bajo3 && (b.bajo45 < a.bajo45 || b.peor >= a.peor + 0.5))))));
+const normGiro = g => (g || [0, 0, 0]).map(a => ((Math.round(+a || 0) % 360) + 360) % 360);
+function ponerGiro(g) { const n = normGiro(g); if (n.some(a => a)) st.cuerpo.giro = n; else delete st.cuerpo.giro; }
+function ponerGiroDado(clave, g) { const n = normGiro(g), p = { ...(st.cuerpo.giroPorDado || {}) }; if (g) p[clave] = n; else delete p[clave];
+  if (Object.keys(p).length) st.cuerpo.giroPorDado = p; else delete st.cuerpo.giroPorDado; }
+const pausa = () => new Promise(r => setTimeout(r));
+const GRUESO = (() => { const l = []; for (let y = 0; y < 360; y += 30) for (let x = 0; x < 180; x += 30) l.push([y, x, 0]); return l; })();
+const fino = b => { const l = []; for (const dy of [-15, 0, 15]) for (const dx of [-15, 0, 15]) for (const dz of [-30, 0, 30]) if (dy || dx || dz) l.push([b[0] + dy, b[1] + dx, b[2] + dz]); return l; };
+// Búsqueda genérica de giro: poner(g) aplica el giro a probar, medir() devuelve la medición.
+async function buscarEn(poner, medir, inicial, o) { let n = 0; poner(inicial); const antes = medir(); let mejor = { g: inicial, m: antes };
+  for (const lista of [GRUESO, null]) { for (const g of lista || fino(mejor.g)) { poner(g); const m = medir(); n++; if (puntaje(m) > puntaje(mejor.m) + 1e-6) mejor = { g, m };
+      if (n % 6 === 0) { if (o.progreso) o.progreso(n); await pausa(); } } }
+  if (!mejoraReal(antes, mejor.m)) mejor = { g: inicial, m: antes }; // no se gira la pintura por nada
+  poner(mejor.g); return { antes, despues: mejor.m, giro: normGiro(mejor.g), evaluados: n }; }
+const dadosDe = o => (o.set ?? ui.giroSet) ? dadosSet() : [ui.dado], exclDe = o => leerExcluir(o.excluir ?? ($("giroExcluir") || {}).value);
+async function buscarGiro(o = {}) { const t0 = performance.now(), dados = dadosDe(o), excl = exclDe(o);
+  const r = await buscarEn(ponerGiro, () => medirNumeros(dados, excl), st.cuerpo.giro ? st.cuerpo.giro.slice() : [0, 0, 0], o);
+  todo(); return { ...r, ms: Math.round(performance.now() - t0), dados }; }
+// Retoques: un giro propio solo para los dados que siguen con números ilegibles, partiendo del giro común.
+async function retocarDados(o = {}) { const excl = exclDe(o), base = medirNumeros(dadosSet(), excl), hechos = [];
+  for (const clave of dadosSet()) { const p = base.porDado[clave]; if (!p || !p.bajo3) continue; if (!medirNumeros(dadosSet(), excl).deficit) break;
+    const comun = st.cuerpo.giro ? st.cuerpo.giro.slice() : [0, 0, 0];
+    const r = await buscarEn(g => ponerGiroDado(clave, g), () => medirNumeros([clave], excl), comun, o);
+    if (r.giro.join() === normGiro(comun).join()) ponerGiroDado(clave, null); // igual al común: no hace falta guardarlo
+    else hechos.push({ clave, giro: r.giro, antes: r.antes.bajo3, despues: r.despues.bajo3, total: r.despues.total }); }
+  todo(); return hechos; }
+// Tinta: candidatas del mismo tono con otra luz, con menos saturación y los clásicos de los dados. Gana la más parecida a la original
+// (ΔE en CIELAB) entre las que dejan la menor cantidad de números ilegibles: así el dado no pierde su identidad por un número.
+const aLab = h => { const [r, g, b] = hexToRgb(h).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), Y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), Z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; };
+const dE = (a, b) => { const p = aLab(a), q = aLab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+function candidatasTinta(orig) { const [h, s] = toHsl(orig), l = [orig];
+  for (let k = 0; k <= 16; k++) { const L = 0.03 + k * 0.059; l.push(fromHsl(h, s, L), fromHsl(h, s * 0.7, L), fromHsl(h, Math.min(1, s * 1.3), L)); }
+  return [...new Set(l.concat(["#FFFFFF", "#000000", "#F3E9D2", "#E8B83A", "#F5D77A", "#D8DCE0", "#3A2A14", "#1A1A1A"]).map(x => x.toUpperCase()))]; }
+// La tinta es un rasgo de identidad (la lección de la ref 13): solo se cambia si baja los números ilegibles, nunca más allá de maxDE
+// (por defecto 30), sin salir de su tono ni perder más de la mitad de su croma, y entre las que empatan gana la más parecida. Si una tinta más lejana arreglaría más, se sugiere sin aplicarla.
+// Además del ΔE, la tinta tiene que seguir siendo "el mismo color": mismo tono (±15° en LCh) y al menos la mitad de su croma.
+// Con ΔE solo, el celeste de Otoño élfico podía pasar a casi blanco (ΔE 30). Una tinta casi neutra (croma < 10: blanco, negro, gris)
+// puede aclararse u oscurecer, pero no tomar color.
+function mismoColor(t, orig) { const a = aLab(t), b = aLab(orig), Ca = Math.hypot(a[1], a[2]), Cb = Math.hypot(b[1], b[2]);
+  if (Cb < 10) return Ca < 12;
+  if (Ca < Cb * 0.5) return false;
+  const ha = Math.atan2(a[2], a[1]) * 180 / Math.PI, hb = Math.atan2(b[2], b[1]) * 180 / Math.PI, dh = Math.abs(((ha - hb) % 360 + 540) % 360 - 180);
+  return dh <= 15; }
+async function buscarTinta(o = {}) { const dados = dadosDe(o), excl = exclDe(o), orig = st.colores.tinta, maxDE = o.maxDE ?? 30, mu = muestrasNumeros(dados, excl), antes = evaluarNumeros(mu, orig);
+  let mejor = { t: orig, m: antes, d: 0 }, lejos = null; const k = x => x.m.deficit * 1e4 + x.d;
+  for (const t of candidatasTinta(orig)) { const m = evaluarNumeros(mu, t), d = dE(t, orig), c = { t, m, d };
+    if (d <= maxDE && mismoColor(t, orig)) { if (k(c) < k(mejor) - 1e-6) mejor = c; } else if (!lejos || k(c) < k(lejos)) lejos = c; }
+  if (mejor.m.deficit >= antes.deficit) mejor = { t: orig, m: antes, d: 0 };
+  const sugerencia = lejos && lejos.m.deficit < mejor.m.deficit ? { tinta: lejos.t, dE: lejos.d, bajo3: lejos.m.bajo3 } : null;
+  st.colores.tinta = mejor.t; await pausa(); todo(); return { antes, despues: mejor.m, tinta: mejor.t, original: orig, dE: mejor.d, sugerencia }; }
+// Contorno (4.ª palanca, la app ya lo dibuja): color y grosor que mantengan el estilo. Entre los que dejan menos números ilegibles gana,
+// en este orden, el color del propio dado (oscurecido o aclarado), después uno derivado de la tinta y por último negro o blanco; y el borde más fino.
+function candidatosContorno() { const c = st.colores, l = [];
+  if (c.contorno) l.push([c.contorno, 0]);
+  l.push([mix(c.cuerpo, "#000000", 0.6), 0], [mix(c.secundario || c.cuerpo, "#000000", 0.6), 0], [mix(c.cuerpo, "#FFFFFF", 0.65), 0.5],
+    [mix(c.tinta, "#000000", 0.7), 1], [mix(c.tinta, "#FFFFFF", 0.6), 1], ["#000000", 2], ["#FFFFFF", 2]);
+  return l; }
+async function buscarContorno(o = {}) { const dados = dadosDe(o), excl = exclDe(o), mu = muestrasNumeros(dados, excl), antes = evaluarNumeros(mu, st.colores.tinta), previo = contornoActual();
+  let mejor = null; const k = x => x.m.deficit * 1000 + x.estilo * 10 + x.g * 10 - Math.min(x.m.peor, 21) * 0.01;
+  for (const [color, estilo] of candidatosContorno()) for (const g of [0.15, 0.25, 0.35, 0.5]) { const m = evaluarNumeros(mu, st.colores.tinta, { color, g }), c = { color, g, estilo, m };
+    if (!mejor || k(c) < k(mejor)) mejor = c; }
+  if (!mejor || mejor.m.deficit >= antes.deficit) return { antes, despues: antes, aplicado: false, previo };
+  st.numeros.contorno = true; st.numeros.contornoGrosor = mejor.g; st.colores.contorno = mejor.color.toUpperCase(); await pausa(); todo();
+  return { antes, despues: mejor.m, aplicado: true, color: st.colores.contorno, grosor: mejor.g, estilo: ["del dado", "", "de la tinta", "", "negro o blanco"][mejor.estilo * 2] || "del dado" }; }
+// Limpieza: si con el contorno ya no hacen falta los retoques o el giro (que la app todavía no lee), se quitan.
+function limpiarGiros(dados, excl) { const quitados = []; const ref = medirNumeros(dados, excl);
+  if (st.cuerpo.giroPorDado) { const pd = st.cuerpo.giroPorDado; delete st.cuerpo.giroPorDado; if (medirNumeros(dados, excl).deficit <= ref.deficit) quitados.push("retoques"); else st.cuerpo.giroPorDado = pd; }
+  if (st.cuerpo.giro) { const g = st.cuerpo.giro; delete st.cuerpo.giro; if (medirNumeros(dados, excl).deficit <= ref.deficit) quitados.push("giro común"); else st.cuerpo.giro = g; }
+  if (st.semillaPorDado) { const sp = st.semillaPorDado; delete st.semillaPorDado; if (medirNumeros(dados, excl).deficit <= ref.deficit) quitados.push("colada por dado"); else st.semillaPorDado = sp; }
+  return quitados; }
+// Otra colada por dado (04/12, idea de Lucas): para cada dado que sigue con números ilegibles, prueba semillas solo para él
+// (huella, aspecto y predicción por área legible, medidos en ese dado) y a las mejores les busca también un giro propio.
+function ponerSemillaDado(clave, sem) { const p = { ...(st.semillaPorDado || {}) }; if (sem) p[clave] = sem; else delete p[clave]; if (Object.keys(p).length) st.semillaPorDado = p; else delete st.semillaPorDado; }
+async function retocarSemillas(o = {}) { const excl = exclDe(o), hechos = [], conGiro = o.conGiro ?? true, maxDE = o.maxDEmedio ?? 6;
+  for (const clave of dadosSet()) { const ref = medirNumeros([clave], excl); if (!ref.bajo3) continue; if (!medirNumeros(dadosSet(), excl).deficit) break;
+    const s0 = st.semillaPorDado && st.semillaPorDado[clave], g0 = st.cuerpo.giroPorDado && st.cuerpo.giroPorDado[clave], orig = analizarSemilla([clave], excl), vistas = [orig.huella], cand = [];
+    const semBase = (s0 || st.semilla) + clave.charCodeAt(1) * 977;
+    for (const sem of semillasDesde(semBase, o.n ?? 24)) { ponerSemillaDado(clave, sem); const a = analizarSemilla([clave], excl);
+      const parecida = Math.max(...vistas.map(h => correlacion(h, a.huella))); if (parecida > 0.97) continue; vistas.push(a.huella);
+      if (dE(a.medio, orig.medio) > maxDE) continue; cand.push({ sem, ...a }); }
+    await pausa();
+    let mejor = { sem: s0 || null, giro: g0 || null, bajo3: ref.bajo3 };
+    const sinGiro = cand.filter(c => c.m.bajo3 < mejor.bajo3).sort((a, b) => a.m.bajo3 - b.m.bajo3 || b.area - a.area)[0];
+    if (sinGiro) mejor = { sem: sinGiro.sem, giro: g0 || null, bajo3: sinGiro.m.bajo3 };
+    if (mejor.bajo3 && conGiro) for (const c of cand.sort((a, b) => b.area - a.area).slice(0, o.k ?? 3)) { ponerSemillaDado(clave, c.sem);
+      const r = await buscarEn(g => ponerGiroDado(clave, g), () => medirNumeros([clave], excl), g0 || (st.cuerpo.giro ? st.cuerpo.giro.slice() : [0, 0, 0]), o);
+      if (r.despues.bajo3 < mejor.bajo3) mejor = { sem: c.sem, giro: r.giro, bajo3: r.despues.bajo3 }; if (!mejor.bajo3) break; }
+    ponerSemillaDado(clave, mejor.sem); ponerGiroDado(clave, mejor.giro);
+    if (mejor.sem !== (s0 || null)) hechos.push({ clave, semilla: mejor.sem, giro: mejor.giro, antes: ref.bajo3, despues: mejor.bajo3, total: ref.total }); }
+  todo(); return hechos; }
+// Las cuatro palancas en orden. Cada paso parte del resultado del anterior y solo entra si el anterior no alcanzó.
+// ---------- Otra colada (semilla), 04/12 ----------
+// La semilla decide el ruido de vetas, capas y partículas: es como sacar otro dado de la misma colada. La app la lee igual que el laboratorio,
+// así que una solución por semilla se ve en la app de hoy (el giro no). Para no girar todas las semillas:
+// 1) huella: la luz media de la pintura bajo cada número; si una semilla se parece (correlación > 0,97) a una ya vista, se descarta
+//    (con 0,9 se descartaban semillas útiles: en Brasa y oro negro, huellas de 0,9 daban de 12 a 33 números ilegibles);
+// 2) predicción antes de girar: números ilegibles sin girar y % de la superficie del dado donde la tinta se lee (no depende del giro).
+// También el color medio de todo el dado: una semilla nueva no puede cambiar el aspecto general (ΔE del color medio ≤ 6), si no
+// "gana" la que tiene menos del color que molesta, y el dado pierde su identidad (pasó con la ref 4: menos verde claro).
+function analizarSemilla(dados, excl) { const Lt = lumi(st.colores.tinta), cr = L => (Math.max(L, Lt) + 0.05) / (Math.min(L, Lt) + 0.05), mu = [], huella = [], suma = [0, 0, 0]; let leg = 0, tot = 0;
+  for (const clave of dados) for (const z of zonasNumeros(clave, excl)) {
+    const d = generarCara(clave, z.i, T_GIRO).cuerpo.getContext("2d").getImageData(0, 0, T_GIRO, T_GIRO).data, L = q => lumRgb(d[q * 4], d[q * 4 + 1], d[q * 4 + 2]);
+    for (const q of z.pxCara) { tot++; if (cr(L(q)) >= 3) leg++; suma[0] += d[q * 4]; suma[1] += d[q * 4 + 1]; suma[2] += d[q * 4 + 2]; }
+    if (z.regla) continue; const pxs = z.px.map(q => pixelNum(d, q)), Ls = pxs.map(x => x.L); mu.push({ clave, valor: z.valor, L: Ls, labs: pxs.map(x => x.labs) }); huella.push(Ls.reduce((a, b) => a + b, 0) / (Ls.length || 1)); }
+  return { m: evaluarNumeros(mu, st.colores.tinta), area: leg / (tot || 1), huella, medio: rgbToHex(suma.map(v => v / (tot || 1))) }; }
+const correlacion = (a, b) => { const n = Math.min(a.length, b.length), ma = a.reduce((x, y) => x + y, 0) / n, mb = b.reduce((x, y) => x + y, 0) / n; let sab = 0, saa = 0, sbb = 0;
+  for (let i = 0; i < n; i++) { const x = a[i] - ma, y = b[i] - mb; sab += x * y; saa += x * x; sbb += y * y; } return saa && sbb ? sab / Math.sqrt(saa * sbb) : 1; };
+const semillasDesde = (s0, n) => Array.from({ length: n }, (_, k) => ((Math.imul(s0 | 0, 16807) + (k + 1) * 104729) >>> 0) % 99991 + 1);
+// Revisa n semillas sin girar (barato), descarta las repetidas, ordena por la predicción y solo a las mejores k les busca giro y retoques.
+async function buscarSemilla(o = {}) { const t0 = performance.now(), set = o.set ?? ui.giroSet, dados = set ? dadosSet() : [ui.dado], excl = exclDe(o);
+  const base = structuredClone(st), pred = o.predictor ?? "area", conGiro = o.conGiro ?? true, filas = [];
+  const g0 = st.cuerpo.giro, pd0 = st.cuerpo.giroPorDado; delete st.cuerpo.giro; delete st.cuerpo.giroPorDado; // la predicción se mira sin giro
+  const orig = analizarSemilla(dados, excl), vistas = [orig.huella]; filas.push({ semilla: base.semilla, ...orig, original: true });
+  for (const s0 of semillasDesde(base.semilla, o.n ?? 24)) { st.semilla = s0; const a = analizarSemilla(dados, excl);
+    const parecida = Math.max(...vistas.map(h => correlacion(h, a.huella)));
+    const cambia = dE(a.medio, orig.medio);
+    filas.push({ semilla: s0, ...a, repetida: parecida > 0.97, parecida, otroAspecto: cambia > (o.maxDEmedio ?? 6), cambia }); if (parecida <= 0.97) vistas.push(a.huella);
+    if (filas.length % 4 === 0) { if (o.progreso) o.progreso(filas.length); await pausa(); } }
+  const clave = f => pred === "previo" ? -f.m.bajo3 * 1000 + f.area : f.area * 1000 - f.m.bajo3;
+  const nuevas = filas.filter(f => !f.original && !f.repetida && !f.otroAspecto).sort((a, b) => clave(b) - clave(a));
+  let mejor = null; const evaluadas = [];
+  // Sin girar: si alguna ya deja todo legible, gana la que más área legible tenga (se ve en la app de hoy).
+  const sinGiro = nuevas.filter(f => !f.m.deficit).sort((a, b) => b.area - a.area)[0];
+  if (sinGiro) { st = structuredClone(base); st.semilla = sinGiro.semilla; delete st.cuerpo.giro; delete st.cuerpo.giroPorDado; mejor = { semilla: sinGiro.semilla, m: medirNumeros(dados, excl), st: structuredClone(st), giro: false }; }
+  else if (conGiro) for (const f of nuevas.slice(0, o.k ?? 3)) { st = structuredClone(base); st.semilla = f.semilla; delete st.cuerpo.giro; delete st.cuerpo.giroPorDado;
+      await buscarGiro({ ...o, set }); if (set && (o.retoques ?? true) && medirNumeros(dados, excl).deficit) await retocarDados(o);
+      const m = medirNumeros(dados, excl); evaluadas.push({ semilla: f.semilla, antes: f.m.bajo3, area: f.area, despues: m.bajo3 });
+      if (!mejor || m.deficit < mejor.m.deficit) mejor = { semilla: f.semilla, m, st: structuredClone(st), giro: true }; if (!m.deficit) break; }
+  st = structuredClone(base); if (g0) st.cuerpo.giro = g0; if (pd0) st.cuerpo.giroPorDado = pd0;
+  const antes = medirNumeros(dados, excl);
+  if (mejor && mejor.m.deficit < antes.deficit) st = mejor.st; else mejor = null;
+  todo();
+  return { antes, despues: mejor ? mejor.m : antes, semilla: st.semilla, original: base.semilla, aplicada: !!mejor, conGiro: !!(mejor && mejor.giro),
+    revisadas: filas.length - 1, repetidas: filas.filter(f => f.repetida).length, otroAspecto: filas.filter(f => f.otroAspecto && !f.repetida).length, evaluadas, filas: filas.map(f => ({ semilla: f.semilla, bajo3: f.m.bajo3, area: Math.round(f.area * 1000) / 10, repetida: !!f.repetida, original: !!f.original })), ms: Math.round(performance.now() - t0) }; }
+// Experimento: para n semillas, la predicción sin girar y el resultado real después de buscar el giro común (sin retoques).
+async function estudiarSemillas(o = {}) { const set = o.set ?? true, dados = set ? dadosSet() : [ui.dado], excl = exclDe(o), base = structuredClone(st), out = [];
+  for (const s0 of [base.semilla].concat(semillasDesde(base.semilla, (o.n ?? 12) - 1))) { st = structuredClone(base); st.semilla = s0; delete st.cuerpo.giro; delete st.cuerpo.giroPorDado;
+    const a = analizarSemilla(dados, excl), r = await buscarGiro({ set, excluir: o.excluir });
+    out.push({ semilla: s0, previo: a.m.bajo3, area: a.area, despues: r.despues.bajo3, huella: a.huella }); }
+  st = base; todo(); return out; }
+// Dos prioridades (04/12, Lucas): "estética" busca una sola tinta y sin contorno, moviendo primero la pintura (giro común y retoques),
+// después un ajuste sutil de tinta y el contorno solo como último recurso. "app" usa solo lo que la app ya dibuja: tinta y contorno.
+async function arreglarNumeros(o = {}) { if (o.objetivo) Object.assign(ui.objetivo, o.objetivo);
+  const t0 = performance.now(), set = o.set ?? ui.giroSet, dados = set ? dadosSet() : [ui.dado], excl = exclDe(o), pasos = [];
+  const prioridad = o.prioridad ?? ui.prioridad ?? "estetica", app = prioridad === "app";
+  const usar = { tinta: o.tinta ?? true, giro: (o.giro ?? true) && !app, retoques: (o.retoques ?? true) && set && !app, semilla: o.semilla ?? true, semillaDado: o.semillaDado ?? true, contorno: o.contorno ?? true };
+  const falta = () => medirNumeros(dados, excl).deficit > 0, inicio = medirNumeros(dados, excl);
+  const giro = async () => { if (usar.giro && falta()) { const r = await buscarGiro({ ...o, set }); pasos.push({ paso: "giro", ...r }); } };
+  const retoques = async () => { if (usar.retoques && falta()) { const r = await retocarDados(o); pasos.push({ paso: "retoques", hechos: r }); } };
+  const tinta = async () => { if (usar.tinta && falta()) { const r = await buscarTinta({ ...o, set }); pasos.push({ paso: "tinta", ...r }); } };
+  let ruta = null, alternativas = [];
+  const colada = async (conGiro) => { if (usar.semilla && falta()) { const r = await buscarSemilla({ ...o, set, conGiro }); pasos.push({ paso: "semilla", ...r }); } };
+  if (app) { // la app ya lee la tinta, la semilla y el contorno
+    const base = structuredClone(st); await tinta(); ruta = "tinta";
+    if (falta() && usar.semilla) { const conT = { st: structuredClone(st), m: medirNumeros(dados, excl), pasos: pasos.slice() };
+      st = structuredClone(base); pasos.length = 0; await colada(false); ruta = "semilla";
+      if (falta()) { await tinta(); ruta = "semilla y tinta"; }
+      if (medirNumeros(dados, excl).deficit > conT.m.deficit) { st = conT.st; pasos.length = 0; pasos.push(...conT.pasos); ruta = "tinta"; } } }
+  else { // Caminos sin contorno, del que menos cambia al que más: el primero que deja todo legible gana.
+    const base = structuredClone(st), probar = async (nombre, fn, desde = base) => { st = structuredClone(desde); pasos.length = 0; await fn();
+      const r = { nombre, m: medirNumeros(dados, excl), st: structuredClone(st), pasos: pasos.slice() }; alternativas.push({ nombre, bajo3: r.m.bajo3, deficit: r.m.deficit, tinta: st.colores.tinta }); return r; };
+    const pintura = await probar("pintura", async () => { await giro(); await retoques(); });
+    const soloTinta = await probar("tinta", tinta);
+    let elegida = [pintura, soloTinta].find(r => !r.m.deficit);
+    if (!elegida) { const pt = await probar("pintura y tinta", async () => { await tinta(); }, pintura.st);
+      pt.pasos = pintura.pasos.concat(pt.pasos);
+      elegida = !pt.m.deficit ? pt : null;
+      if (!elegida) { const tp = await probar("tinta y pintura", async () => { await giro(); await retoques(); }, soloTinta.st); tp.pasos = soloTinta.pasos.concat(tp.pasos);
+        elegida = [pt, tp].sort((x, y) => x.m.deficit - y.m.deficit || dE(x.st.colores.tinta, base.colores.tinta) - dE(y.st.colores.tinta, base.colores.tinta))[0];
+        if (elegida.m.deficit && usar.semilla) { // otra colada: semilla nueva (con giro y retoques si hace falta) y, si no alcanza, también tinta
+          const cs = await probar("otra colada", () => colada(true));
+          const cst = cs.m.deficit ? await probar("otra colada y tinta", tinta, cs.st) : null; if (cst) cst.pasos = cs.pasos.concat(cst.pasos);
+          elegida = [elegida, cs, cst].filter(Boolean).sort((x, y) => x.m.deficit - y.m.deficit)[0]; } } }
+    st = elegida.st; pasos.length = 0; pasos.push(...elegida.pasos); ruta = elegida.nombre; }
+  if (!app && usar.semillaDado && set && falta()) { const r = await retocarSemillas(o); pasos.push({ paso: "semillaDado", hechos: r }); }
+  if (usar.contorno && falta()) { const r = await buscarContorno({ ...o, set }); pasos.push({ paso: "contorno", ...r });
+    if (r.aplicado) { const q = limpiarGiros(dados, excl); if (q.length) pasos.push({ paso: "limpieza", quitados: q }); } }
+  const final = medirNumeros(dados, excl);
+  // ¿La ficha depende del giro para leerse? La app de hoy no lo lee: ahí se vería como sin giro.
+  // (la app tampoco lee la semilla por dado)
+  let sinGiro = null; if (st.cuerpo.giro || st.cuerpo.giroPorDado || st.semillaPorDado) { const g = st.cuerpo.giro, pd = st.cuerpo.giroPorDado, sp = st.semillaPorDado; delete st.cuerpo.giro; delete st.cuerpo.giroPorDado; delete st.semillaPorDado;
+    sinGiro = medirNumeros(dados, excl); if (g) st.cuerpo.giro = g; if (pd) st.cuerpo.giroPorDado = pd; if (sp) st.semillaPorDado = sp; }
+  todo();
+  return { inicio, final, sinGiro, pasos, prioridad, ruta, alternativas, tinta: st.colores.tinta, giro: st.cuerpo.giro || [0, 0, 0], giroPorDado: st.cuerpo.giroPorDado || {}, semillaPorDado: st.semillaPorDado || {}, contorno: !!contornoActual(), ms: Math.round(performance.now() - t0), dados }; }
+const fmtNum = m => { const ob = ui.objetivo, U = String(ob.umbral || 3).replace(".", ",") + (ob.criterio === "color" ? " (o color)" : "");
+  return `<b>${m.bajo3} de ${m.total}</b> números bajo ${U}:1 (${Math.round(m.legibles * 100)} % legibles)${m.dados > 1 ? ` · ${m.limpios} de ${m.dados} dados limpios` : ""}`
+    + ` · en ${Math.round(m.tiradasDificiles * 100)} % de las tiradas queda arriba uno difícil` + (m.protMal ? ` · <span class="mal">${m.protMal} protegidos ilegibles</span>` : "")
+    + (ob.piso && m.bajoPiso ? ` · <span class="mal">${m.bajoPiso} bajo el piso</span>` : "") + ` · peor ${m.peor.toFixed(1).replace(".", ",")}:1${m.peorCara ? ` (el ${m.peorCara.valor} del ${m.peorCara.clave})` : ""}`
+    + (ob.pct < 1 || ob.piso || ob.dados || ob.criterio === "color" ? (m.cumple ? ` · <span class="ok">cumple el objetivo</span>` : ` · <span class="mal">no cumple el objetivo</span>`) : ""); };
+// Dados por sistema, de la app (tiradaSugerida de cada SistemaReglas, 03/12).
+const DADOS_SISTEMA = [["Todo el set", null, ""], ["d20 · D&D, Cypher", ["d20"], ""], ["d6 · YZE", ["d6"], "d6:6"], ["d6 · PbtA, FitD, Shadowrun", ["d6"], ""],
+  ["d10 · V5, WoD, CofD, Exalted", ["d10"], "10"], ["d12 · Daggerheart", ["d12"], ""], ["d6 + d10 · Ironsworn", ["d6", "d10"], ""], ["d10 + d% · La llamada", ["d10", "d%"], ""]];
+function syncObjetivo() { const ob = ui.objetivo; if (!$("objPct")) return;
+  $("objPct").value = Math.round(ob.pct * 100); $("objPiso").value = ob.piso; $("objUmbral").value = ob.umbral; $("objExtremos").checked = ob.extremos; $("objProteger").value = ob.protegidos;
+  $("objDados").replaceChildren(...SET_GIRO.map(k => chip(k, !ob.dados || ob.dados.includes(k), () => { const act = ob.dados ? ob.dados.slice() : SET_GIRO.slice(); const i = act.indexOf(k);
+    if (i >= 0) act.splice(i, 1); else act.push(k); ob.dados = act.length && act.length < SET_GIRO.length ? SET_GIRO.filter(x => act.includes(x)) : null; syncObjetivo(); })));
+  $("objSistemas").replaceChildren(...DADOS_SISTEMA.map(([t, d, prot]) => chip(t, JSON.stringify(ob.dados) === JSON.stringify(d) && ob.protegidos === prot, () => { ob.dados = d; ob.protegidos = prot; if (d) ui.giroSet = true; syncGiro(); })));
+  $("objPresets").replaceChildren(chip("Estricto (100 %)", ob.pct === 1 && !ob.piso, () => { Object.assign(ob, { pct: 1, piso: 0 }); syncObjetivo(); }),
+    chip("Tolerante (95 %, piso 2:1)", ob.pct === 0.95 && ob.piso === 2, () => { Object.assign(ob, { pct: 0.95, piso: 2 }); syncObjetivo(); }),
+    chip("Flexible (90 %, piso 2:1)", ob.pct === 0.9 && ob.piso === 2, () => { Object.assign(ob, { pct: 0.9, piso: 2 }); syncObjetivo(); }),
+    chip("Color y daltonismo (3:1, o 1,4:1 con ΔE ≥ 30)", ob.criterio === "color", () => { Object.assign(ob, { criterio: ob.criterio === "color" ? "luz" : "color", umbral: 3 }); if (ob.criterio === "color" && ob.pct === 1) Object.assign(ob, { pct: 0.95, piso: 1.2 }); syncObjetivo(); })); }
+function syncGiro() { syncObjetivo(); const g = st.cuerpo.giro || [0, 0, 0];
+  document.querySelectorAll("[data-giro]").forEach(i => { i.value = g[+i.dataset.giro]; });
+  document.querySelectorAll("[data-girov]").forEach(b => { b.textContent = g[+b.dataset.girov] + "°"; });
+  if ($("giroDonde")) $("giroDonde").replaceChildren(chip("Este dado", !ui.giroSet, () => { ui.giroSet = false; syncGiro(); }), chip("Todo el set (d4 a d20)", ui.giroSet, () => { ui.giroSet = true; syncGiro(); }));
+  if ($("giroPrioridad")) $("giroPrioridad").replaceChildren(chip("Estética (una tinta, sin contorno)", (ui.prioridad || "estetica") === "estetica", () => { ui.prioridad = "estetica"; syncGiro(); }), chip("Solo la app de hoy", ui.prioridad === "app", () => { ui.prioridad = "app"; syncGiro(); }));
+  const pd = st.cuerpo.giroPorDado, sp = st.semillaPorDado, av = $("giroAviso"); if (av) av.hidden = !st.cuerpo.giro && !pd && !sp;
+  if ($("giroRetoques")) $("giroRetoques").textContent = [pd ? "Retoques por dado: " + Object.entries(pd).map(([k, v]) => `${k} ${v.join("° / ")}°`).join(" · ") : "", sp ? "Colada por dado: " + Object.entries(sp).map(([k, v]) => `${k} ${v}`).join(" · ") : ""].filter(Boolean).join(" — "); }
+(() => { const cont = $("giroCtl"); if (!cont) return; let deshacer = null;
+  const leerObj = () => { const ob = ui.objetivo; ob.pct = clamp((+$("objPct").value || 100) / 100, 0.5, 1); ob.piso = Math.max(0, +$("objPiso").value || 0); ob.umbral = Math.max(1.5, +$("objUmbral").value || 3);
+    ob.extremos = $("objExtremos").checked; ob.protegidos = $("objProteger").value; syncObjetivo(); };
+  ["objPct", "objPiso", "objUmbral", "objExtremos", "objProteger"].forEach(id => $(id).addEventListener("change", leerObj));
+  [["Eje vertical", 0], ["Hacia adelante", 1], ["De costado", 2]].forEach(([t, k]) => { const d = document.createElement("div"); d.className = "esp";
+    d.innerHTML = `<div class="ends"><span>${t}</span><b data-girov="${k}"></b><span>360°</span></div><input type="range" min="0" max="359" step="1" data-giro="${k}" aria-label="Giro de la pintura: ${t.toLowerCase()}">`;
+    d.querySelector("input").addEventListener("input", e => { const g = (st.cuerpo.giro || [0, 0, 0]).slice(); g[k] = +e.target.value; ponerGiro(g); syncGiro(); dibujar(); $("json").textContent = JSON.stringify(ficha(), null, 2); });
+    cont.append(d); });
+  const av = document.createElement("p"); av.id = "giroAviso"; av.className = "nota mal"; av.style.margin = "0"; av.textContent = "La app todavía no lee el giro: ahí este dado se vería sin girar. Sirve para probar y para decidir si vale la pena llevarlo a la app.";
+  const rt = document.createElement("p"); rt.id = "giroRetoques"; rt.className = "nota"; rt.style.margin = "0"; cont.after(av, rt);
+  $("giroCero").addEventListener("click", () => { ponerGiro([0, 0, 0]); delete st.cuerpo.giroPorDado; delete st.semillaPorDado; todo(); $("giroNota").textContent = ""; });
+  $("giroDeshacer").addEventListener("click", () => { if (!deshacer) return; st = deshacer; deshacer = null; $("giroDeshacer").hidden = true; todo(); $("giroNota").textContent = "Se volvió a como estaba antes de arreglar."; });
+  $("giroBuscar").addEventListener("click", async () => { const b = $("giroBuscar"); b.disabled = true; deshacer = structuredClone(st); $("giroNota").textContent = "Buscando…";
+    try { const r = await arreglarNumeros({ tinta: $("usaTinta").checked, giro: $("usaGiro").checked, retoques: $("usaRetoques").checked, contorno: $("usaContorno").checked, semilla: $("usaSemilla").checked, semillaDado: $("usaSemillaDado").checked, prioridad: ui.prioridad || "estetica", progreso: n => { $("giroNota").textContent = `Buscando… ${n} giros probados`; } });
+      const lineas = [`${ui.objetivo.dados && r.dados.length === ui.objetivo.dados.length && ui.giroSet ? "Dados del sistema (" + r.dados.join(", ") + ")" : r.dados.length > 1 ? "Todo el set" : "Este dado"}, en ${(r.ms / 1000).toFixed(1).replace(".", ",")} s.`, `Antes: ${fmtNum(r.inicio)}.`];
+      for (const p of r.pasos) {
+        if (p.paso === "tinta") lineas.push(p.tinta === p.original ? "· Tinta: se queda la original." : `· Tinta: <span style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;background:${p.original}"></span> ${p.original} → <span style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;background:${p.tinta}"></span> ${p.tinta} (cambio ΔE ${Math.round(p.dE)}, mismo tono).`);
+        if (p.paso === "tinta" && p.sugerencia) lineas.push(`&nbsp;&nbsp;Con <span style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;background:${p.sugerencia.tinta}"></span> ${p.sugerencia.tinta} quedarían ${p.sugerencia.bajo3} ilegibles, pero ya es otro color (ΔE ${Math.round(p.sugerencia.dE)}): no se aplica.`);
+        if (p.paso === "giro") lineas.push(p.despues === p.antes ? "· Giro común: ninguno mejora." : `· Giro común ${p.giro.join("° / ")}°.`);
+        if (p.paso === "semilla") lineas.push(p.aplicada ? `· Otra colada: semilla ${p.original} → ${p.semilla}${p.conGiro ? " (con giro)" : " (sin giro: se ve en la app de hoy)"}. Revisadas ${p.revisadas}: ${p.repetidas} descartadas por parecidas, ${p.otroAspecto} por cambiar el aspecto${p.evaluadas.length ? `, ${p.evaluadas.length} giradas` : ""}.` : `· Otra colada: ninguna de ${p.revisadas} semillas mejora.`);
+        if (p.paso === "semillaDado") lineas.push(p.hechos.length ? "· Colada por dado: " + p.hechos.map(h => `${h.clave} ${h.antes} → ${h.despues}`).join(" · ") + " números ilegibles." : "· Colada por dado: ninguna semilla propia mejora.");
+        if (p.paso === "contorno") lineas.push(p.aplicado ? `· Contorno (último recurso) <span style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;background:${p.color}"></span> ${p.color} (${p.estilo}), grosor ${Math.round(p.grosor * 100)} %.` : "· Contorno: ninguno mejora.");
+        if (p.paso === "limpieza") lineas.push(`&nbsp;&nbsp;Con el contorno ya no hacen falta: ${p.quitados.join(" ni ")}. Se quitaron.`);
+        if (p.paso === "retoques") lineas.push(p.hechos.length ? "· Retoques: " + p.hechos.map(h => `${h.clave} ${h.antes} → ${h.despues}`).join(" · ") + " números ilegibles." : "· Retoques: ningún giro propio mejora a los dados que quedan."); }
+      if (r.ruta) lineas.push(`Camino elegido: ${{ pintura: "solo girar la pintura", tinta: "solo ajustar la tinta (la app ya lo dibuja)", "otra colada": "otra colada (semilla)", "otra colada y tinta": "otra colada y ajustar la tinta", semilla: "otra colada", "semilla y tinta": "otra colada y tinta", "pintura y tinta": "girar y después ajustar la tinta", "tinta y pintura": "ajustar la tinta y después girar" }[r.ruta]}.` + (r.alternativas.length > 1 ? ` Probados: ${r.alternativas.map(x => `${x.nombre} → ${x.bajo3}`).join(" · ")}.` : ""));
+      lineas.push(`Ahora: ${fmtNum(r.final)}.`);
+      lineas.push(r.final.cumple && !r.contorno ? `<span class="ok">Una sola tinta y sin contorno.</span>` : r.contorno ? "Hizo falta contorno." : "");
+      if (r.sinGiro && r.sinGiro.bajo3 > r.final.bajo3) lineas.push(`<span class="mal">Depende del giro o de la colada por dado: en la app de hoy (sin eso) quedarían ${r.sinGiro.bajo3} números ilegibles.</span>`);
+      if (!r.final.cumple) lineas.push("Lo que queda necesita otra tinta para esos valores (regla de color propio) o menos contraste en la pintura.");
+      $("giroNota").innerHTML = lineas.join("<br>"); $("giroDeshacer").hidden = false;
+    } finally { b.disabled = false; } }); })();
 // API para iterar desde un navegador automático (skill iterar-dado): cargar una ficha, elegir y girar el dado, cambiar el fondo, leer la ficha.
 window.__lab = {
   cargar(o) { st = normal(o); if (!(o && o.nombre)) st.nombre = "Iteración"; todo(); return true; },
-  dado(k) { if (!DADOS_UI.includes(k)) return false; elegirDado(k); return true; }, // d20, d6, d10, d%, d4, dL, d8, d12 o dF
+  dado(k) { if (!DADOS_UI.includes(k)) return false; elegirTipo(k); return true; }, // d20, d6, d10, d%, d4, dL, d8, d12 o dF
   // girar(y, x): desde la vista de partida, gira el dado y grados alrededor del eje vertical y después x grados hacia la cámara. luz(g) = girar(g, 0): la luz ya no se mueve.
   girar(y = 0, x = 0) { giro = mulM(girarEje(CAM.derecha, x * Math.PI / 180), mulM(girarEje([0, 1, 0], y * Math.PI / 180), giroInicial(ui.dado))); dibujar(); return true; },
   luz(g) { return this.girar(+g, 0); }, fondo: ponerFondo, ficha: () => ficha(),
+  giro(g, porDado) { ponerGiro(g); if (porDado !== undefined) { delete st.cuerpo.giroPorDado; for (const k in porDado || {}) ponerGiroDado(k, porDado[k]); } todo(); return st.cuerpo.giro || [0, 0, 0]; }, buscarGiro: o => buscarGiro(o), buscarTinta: o => buscarTinta(o), buscarSemilla: o => buscarSemilla(o), retocarSemillas: o => retocarSemillas(o), estudiarSemillas: o => estudiarSemillas(o), buscarContorno: o => buscarContorno(o), retocarDados: o => retocarDados(o), arreglarNumeros: o => arreglarNumeros(o),
+  medirNumeros: (set, excluir) => medirNumeros(set ? dadosSet() : [ui.dado], leerExcluir(excluir)), objetivo: o => { if (o) Object.assign(ui.objetivo, o); syncGiro(); return { ...ui.objetivo }; },
+  interior(b) { ui.interior = !!b; $("interior").checked = ui.interior; dibujar(); return true; }, prueba(b) { return this.interior(b); }, // motor de prueba (T1–T7), solo vista
 };
 ajustar(); todo();
 window.addEventListener("resize", () => { const d = Math.min(3, window.devicePixelRatio || 1); if (d !== dpr) { ajustar(); dibujar(); } });
