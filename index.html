@@ -3,7 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lucas Eliel Sosa | Rolesencia</title>
+  <title>Rolesencia · Rol de mesa, apps y narrativa sin fricción</title>
+  <meta name="description" content="Rolesencia es un sello independiente de herramientas digitales, lanzadores de dados 3D y contenido para juegos de rol narrativos, en la mesa o por Discord.">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.rolesencia.com/">
+  <meta property="og:title" content="Rolesencia · Rol de mesa, herramientas y narrativa">
+  <meta property="og:description" content="Sello independiente de aplicaciones, lanzadores de dados 3D y recursos para juegos de rol de mesa.">
+  <meta property="og:image" content="https://www.rolesencia.com/assets/images/og-testers-dado-dice-v2.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,6 +23,255 @@
   <!-- Hojas de Estilo -->
   <link rel="stylesheet" href="assets/css/reset.css">
   <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    .hero-logo-vertical {
+      width: min(260px, 68%);
+      height: auto;
+      margin: 0 auto 1.35rem;
+      display: block;
+      filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.28));
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .rolesencia-pillars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+      margin-top: 2rem;
+    }
+
+    .pillar-item {
+      background: var(--off-white);
+      border-radius: 10px;
+      padding: 1.4rem;
+      border-top: 3px solid var(--dark-blue);
+    }
+
+    .pillar-item h3 {
+      color: var(--dark-blue);
+      font-size: 1.1rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .pillar-item p {
+      color: var(--gray);
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+
+    .dado-header-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .dado-svg-small {
+      width: 44px;
+      height: auto;
+      flex-shrink: 0;
+    }
+
+    .dado-showcase {
+      display: grid;
+      grid-template-columns: minmax(240px, 310px) 1fr;
+      gap: 2.5rem;
+      align-items: center;
+      background: var(--off-white);
+      border-radius: 12px;
+      padding: 2rem;
+      border-top: 4px solid var(--orange-blood);
+    }
+
+    .dado-showcase-video {
+      width: 100%;
+      max-width: 300px;
+      margin: 0 auto;
+      display: block;
+      aspect-ratio: 9 / 16;
+      border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+      background: #0D1B2A;
+    }
+
+    .dado-showcase-body h3 {
+      color: var(--dark-blue);
+      margin-bottom: 0.5rem;
+    }
+
+    .dado-lead {
+      color: var(--dark);
+      font-size: 1.05rem;
+      line-height: 1.65;
+      margin-bottom: 1.25rem;
+    }
+
+    .dado-features {
+      display: grid;
+      gap: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .dado-feature {
+      background: var(--white);
+      border: 1px solid #E5E7EB;
+      border-left: 4px solid var(--dark-blue);
+      border-radius: 0 8px 8px 0;
+      padding: 0.85rem 1rem;
+    }
+
+    .dado-feature strong {
+      display: block;
+      color: var(--dark-blue);
+      font-family: var(--font-primary);
+      font-size: 0.95rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .dado-feature span {
+      font-size: 0.9rem;
+      color: var(--gray);
+      line-height: 1.5;
+    }
+
+    .dado-ctas {
+      display: flex;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn-outline-dark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.72rem 1.35rem;
+      border-radius: 6px;
+      border: 2px solid var(--dark-blue);
+      color: var(--dark-blue);
+      font-family: var(--font-primary);
+      font-weight: 600;
+      background: var(--white);
+      cursor: pointer;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    .btn-outline-dark:hover {
+      background: var(--dark-blue);
+      color: var(--white);
+    }
+
+    .status-badge {
+      display: inline-block;
+      margin-top: 0.75rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-family: var(--font-primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(115, 62, 159, 0.12);
+      color: var(--dark-orchid);
+    }
+
+    .contact-actions {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .contact-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 0.9rem 1.75rem;
+      border-radius: 8px;
+      font-family: var(--font-primary);
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform var(--transition), background-color var(--transition), color var(--transition);
+    }
+
+    .contact-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .contact-btn svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .contact-btn-ig {
+      background: var(--orange-blood);
+      color: var(--white);
+      border: 2px solid var(--orange-blood);
+    }
+
+    .contact-btn-ig:hover {
+      background: var(--dark-blue);
+      border-color: var(--dark-blue);
+    }
+
+    .email-reveal-box {
+      max-width: 620px;
+      margin: 1.25rem auto 0;
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      background: var(--white);
+      border: 1px solid #D1D5DB;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .email-reveal-box.hidden {
+      display: none;
+    }
+
+    .email-revealed-addr {
+      font-family: var(--font-primary);
+      font-weight: 700;
+      color: var(--dark-blue);
+      font-size: 1rem;
+      padding: 0.25rem 0.5rem;
+      user-select: all;
+    }
+
+    .email-action-btn {
+      padding: 0.55rem 1rem;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 820px) {
+      .dado-showcase {
+        grid-template-columns: 1fr;
+        padding: 1.5rem;
+      }
+
+      .dado-ctas {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -30,15 +289,10 @@
     </button>
     <nav class="nav" id="nav" aria-label="Navegación principal">
       <ul class="nav-list">
-        <li><a href="#about" class="nav-link">Sobre mí</a></li>
-        <li><a href="#skills" class="nav-link">Habilidades</a></li>
-        <li class="nav-dropdown">
-          <a href="#personal" class="nav-link">Proyectos</a>
-          <ul class="dropdown-list">
-            <li><a href="#mobile" class="dropdown-link">Aplicaciones Móviles</a></li>
-            <li><a href="#rol" class="dropdown-link">Juegos de Rol</a></li>
-          </ul>
-        </li>
+        <li><a href="#sobre-rolesencia" class="nav-link">Rolesencia</a></li>
+        <li><a href="#dado-dice" class="nav-link">Dado Dice</a></li>
+        <li><a href="#apps" class="nav-link">Apps</a></li>
+        <li><a href="#contenido" class="nav-link">Contenido</a></li>
         <li><a href="#contact" class="nav-link nav-cta">Contacto</a></li>
       </ul>
     </nav>
@@ -47,156 +301,135 @@
   <!-- Contenido Principal -->
   <main>
 
-    <!-- Presentación -->
+    <!-- Hero Principal: Identidad de Rolesencia -->
     <section id="hero" class="section about me">
       <div class="about-content">
-        <h1 class="about-title">Hola, soy <span class="highlight">Lucas Eliel Sosa</span></h1>
-        <h2 class="about-subtitle">Desarrollador Mobile & Diseñador de Juegos de Rol</h2>
-        <p class="about-text">Creando experiencias digitales fluidas y mecánicas de juego inmersivas.</p>
+        <h1 class="sr-only">Rolesencia</h1>
+        <img src="assets/images/logo-rolesencia-vertical.png" alt="Rolesencia" class="hero-logo-vertical">
+        <h2 class="about-subtitle">Rol de mesa, herramientas digitales y narrativa sin fricción</h2>
+        <p class="about-text">
+          Construimos aplicaciones nativas, utilidades para directores de juego y contenido para mesas que priorizan la historia sobre la burocracia.
+        </p>
 
         <div class="about-actions">
-          <a href="#mobile" class="btn btn-vercel">
-            <img src="assets/images/icon-mobile.svg" alt="" class="btn-icon">
-            Aplicaciones Móviles
-          </a>
-          <a href="#rol" class="btn btn-vercel">
+          <a href="#dado-dice" class="btn btn-vercel">
             <img src="assets/images/icon-dice.svg" alt="" class="btn-icon">
-            Juegos de Rol
+            Lanzamiento: Dado Dice
+          </a>
+          <a href="#sobre-rolesencia" class="btn">
+            Conocé Rolesencia
           </a>
         </div>
       </div>
     </section>
 
-    <!-- Sección Sobre Mí -->
-    <section id="about" class="section about">
-      <h2 class="section-title">Sobre mí</h2>
+    <!-- Qué es Rolesencia -->
+    <section id="sobre-rolesencia" class="section">
+      <h2 class="section-title">Qué es Rolesencia</h2>
       <div class="about-container">
         <div class="about-card">
           <p>
-            Desarrollador mobile especializado en aplicaciones nativas y experiencias de usuario dinámicas. Construyo en Kotlin y Jetpack Compose, combinando arquitecturas robustas con interfaces interactivas. Soy el creador de las herramientas digitales para rol de mesa bajo la marca Rolesencia y de aplicaciones visuales enfocadas en interacciones fluidas mediante gestos. Mi objetivo siempre es el mismo: transformar problemas complejos en aplicaciones rápidas, útiles y visualmente atractivas.
+            <strong>Rolesencia</strong> nace de unir la dirección de partidas y el desarrollo de software móvil en un solo proyecto. Creemos que la tecnología en una mesa de rol no debe competir con la ficción: tiene que ser rápida, confiable, visualmente cuidada y estar fuera del camino para que la historia fluya — tanto en mesas presenciales como por Discord.
           </p>
+        </div>
+      </div>
+
+      <div class="rolesencia-pillars">
+        <article class="pillar-item">
+          <h3>Herramientas sin fricción</h3>
+          <p>Apps Android pensadas para usarse con una mano, sin anuncios invasivos, sin cuentas obligatorias y funcionales incluso sin conexión.</p>
+        </article>
+        <article class="pillar-item">
+          <h3>Alianzas con editoriales</h3>
+          <p>Trabajamos junto a editoriales y autores independientes (como Mito Editorial y Primigenia Austral) para llevar sus sistemas al formato móvil oficial.</p>
+        </article>
+        <article class="pillar-item">
+          <h3>Comunidad y oficio rolero</h3>
+          <p>Compartimos charlas, recursos y guías prácticas sobre dirección de partidas, ritmo narrativo y construcción de ficción compartida.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Lanzamiento Destacado: Dado Dice -->
+    <section id="dado-dice" class="section">
+      <div class="dado-header-badge">
+        <svg class="dado-svg-small" viewBox="30 24 48 58" role="img" aria-label="Logo de Dado Dice">
+          <path d="M41 26 H67 Q76 26 76 35 V61 Q76 70 67 70 H50 L36 80 L39 70 Q32 69 32 61 V35 Q32 26 41 26 Z" fill="#2E4087"/>
+          <g fill="#FFFFF0"><circle cx="44" cy="37" r="3.9"/><circle cx="64" cy="37" r="3.9"/><circle cx="44" cy="48" r="3.9"/><circle cx="64" cy="48" r="3.9"/><circle cx="44" cy="59" r="3.9"/><circle cx="64" cy="59" r="3.9"/></g>
+        </svg>
+        <h2 class="section-title" style="margin-bottom:0;">Dado Dice · Lanzamiento</h2>
+      </div>
+
+      <div class="dado-showcase">
+        <div>
+          <!-- Reemplazar assets/videos/teaser-dado-dice.mp4 y teaser-dado-dice-poster.jpg por el nuevo teaser con diseño mejorado al completar el Bloque 1 -->
+          <video
+            class="dado-showcase-video"
+            src="assets/videos/teaser-dado-dice.mp4"
+            poster="assets/images/teaser-dado-dice-poster.jpg"
+            autoplay
+            muted
+            loop
+            playsinline
+            controls
+            preload="metadata"
+            aria-label="Tirada de dados 3D en Dado Dice enviada a Discord">
+          </video>
+        </div>
+
+        <div class="dado-showcase-body">
+          <h3>Tu mesa no necesita mapas. Necesita buenos dados.</h3>
+          <p class="dado-lead">
+            <strong>Dado Dice</strong> es la nueva app de Rolesencia para grupos que juegan rol narrativo: en persona, por Discord o con teatro de la mente, sin tableros virtuales complejos.
+          </p>
+
+          <div class="dado-features">
+            <div class="dado-feature">
+              <strong>Discord, sin bot</strong>
+              <span>Pegá el webhook de tu canal y cada tirada sale en la mesa del grupo con foto o GIF de los dados. El máster puede tirar oculto.</span>
+            </div>
+            <div class="dado-feature">
+              <strong>Física 3D real y más de 70 sets</strong>
+              <span>Los dados ruedan, chocan y caen por una torre o bandeja con sonido grabado. Usá sets listos o armá los de tu personaje.</span>
+            </div>
+            <div class="dado-feature">
+              <strong>Múltiples sistemas y atajos en 1 toque</strong>
+              <span>d20, pools de d6/d10 con éxitos y pifias, Fate, 2d6, percentil y más. Guardá tiradas con nombre ("Iniciativa", "Ataque").</span>
+            </div>
+            <div class="dado-feature">
+              <strong>Versión Pro: pago único, sin suscripción</strong>
+              <span>Dados de gema, metal, mármol, purpurina, Torre Castillo y caja de cuero. Probá lo Pro gratis 1 tirada por día antes de decidir.</span>
+            </div>
+          </div>
+
+          <div class="dado-ctas">
+            <!-- Al aprobar producción en Google Play, cambiar /testers por https://play.google.com/store/apps/details?id=com.rolesencia.diceroller -->
+            <a href="/testers" class="btn-primary">Probá Dado Dice gratis</a>
+            <a href="/dado-dice/discord" class="btn-outline-dark">Conectar a Discord en 2 min</a>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Sección Mis Redes -->
-    <section id="network" class="section network">
-      <h2 class="section-title">Mis Redes</h2>
-      <div class="network-container">
-        <table>
-          <thead>
-            <tr>
-              <th>Instagram</th>
-              <th>YouTube</th>
-              <th>GitHub</th>
-              <th>Itch.io</th>
-              <th>LinkedIn</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <a href="https://www.instagram.com/rolesencia/" target="_blank" rel="noopener noreferrer">
-                  <img src="assets/images/icon-instagram.svg" alt="Instagram - Rolesencia" class="icono">
-                </a>
-              </td>
-              <td>
-                <a href="https://www.youtube.com/@rolesencia" target="_blank" rel="noopener noreferrer">
-                  <img src="assets/images/icon-youtube.svg" alt="YouTube - Rolesencia" class="icono">
-                </a>
-              </td>
-              <td>
-                <a href="https://github.com/Strashoy" target="_blank" rel="noopener noreferrer">
-                  <img src="assets/images/icon-github.svg" alt="GitHub - Strashoy" class="icono">
-                </a>
-              </td>
-              <td>
-                <a href="https://rolesencia.itch.io/" target="_blank" rel="noopener noreferrer">
-                  <img src="assets/images/icon-itch-io.svg" alt="Itch.io - Rolesencia" class="icono">
-                </a>
-              </td>
-              <td>
-                <a href="https://www.linkedin.com/in/lucasesosa/" target="_blank" rel="noopener noreferrer">
-                  <img src="assets/images/icon-linkedin.svg" alt="LinkedIn - Strashoy" class="icono">
-                </a>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Sección Habilidades -->
-    <section id="skills" class="section skills">
-      <h2 class="section-title">Habilidades</h2>
-      <div class="skills-container">
-
-        <article class="skill-card">
-          <h3 class="skill-title">Desarrollo Mobile & Lógica</h3>
-          <ul class="skill-list">
-            <li>Kotlin & Jetpack Compose (Interfaces dinámicas)</li>
-            <li>C# & Programación Orientada a Objetos</li>
-            <li>Gestión de Estados y Arquitectura de Apps</li>
-          </ul>
-        </article>
-
-        <article class="skill-card">
-          <h3 class="skill-title">Bases de Datos & Entorno</h3>
-          <ul class="skill-list">
-            <li>SQLite & Room Database</li>
-            <li>Git & GitHub</li>
-            <li>Visual Studio Code & Android Studio</li>
-            <li>Sistemas de Diseño (Escalabilidad UI/UX)</li>
-          </ul>
-        </article>
-
-        <article class="skill-card">
-          <h3 class="skill-title">Front End Web</h3>
-          <ul class="skill-list">
-            <li>HTML5 Semántico</li>
-            <li>CSS3 (Flexbox & Grid)</li>
-            <li>JavaScript (ES6+)</li>
-          </ul>
-        </article>
-
-        <article class="skill-card">
-          <h3 class="skill-title">Diseño Lúdico & Narrativa</h3>
-          <dl class="skill-list">
-            <dt>Dirección de Partidas</dt>
-            <dd>Facilitación de mesas públicas, gestión de dinámicas de grupo y resolución de conflictos.</dd>
-            <dt>Ficción Emergente</dt>
-            <dd>Construcción narrativa colaborativa y adaptación ágil a las decisiones de los jugadores en tiempo real.</dd>
-            <dt>Diseño de Mecánicas</dt>
-            <dd>Creación de sistemas de reglas, hacks lúdicos y balance de ritmo o tensión narrativa.</dd>
-            <dt>Herramientas Digitales para Rol</dt>
-            <dd>Diseño de aplicaciones de asistencia para Game Masters y jugadores.</dd>
-          </dl>
-        </article>
-
-      </div>
-    </section>
-
-    <!-- Sección Personal Libre -->
-    <section id="personal" class="section personal">
-      <h2 class="section-title">Áreas de Interés & Proyectos</h2>
+    <!-- Otras Apps de Rolesencia -->
+    <section id="apps" class="section personal">
+      <h2 class="section-title">Otras Apps de Rolesencia</h2>
       <div class="personal-container">
-
-        <!-- Artículo: Desarrollo Mobile -->
-        <article class="personal-card" id="mobile">
-          <h3>Desarrollo Mobile</h3>
-          <p>Creación de aplicaciones móviles nativas explorando arquitecturas modernas y consumo de datos locales o en la nube.</p>
+        <article class="personal-card">
+          <h3>Catálogo y Alianzas Oficiales</h3>
+          <p>Cada herramienta de Rolesencia nace para acompañar un sistema o comunidad concreta sin sobrecargar la mesa.</p>
 
           <div class="cards-grid">
             <div class="inner-card">
               <div class="inner-card-img-wrapper">
-                <img src="assets/images/mockup-lanzador.png" alt="Mockup de Lanzador Legendario, aplicación de dados virtuales para juegos de rol" class="inner-card-img">
+                <img src="assets/images/mockup-lanzador.png" alt="Mockup de Leyenda: Lanzador Legendario, aplicación oficial de dados para el juego de rol Leyenda" class="inner-card-img">
                 <button class="zoom-btn" aria-label="Ampliar imagen">
                   <img src="assets/images/icon-zoom.svg" alt="" class="zoom-icon">
                 </button>
               </div>
               <div class="inner-card-body">
-                <h4>Lanzador Legendario</h4>
-                <p>Es un lanzador de dados digital exclusivo para el juego de rol Leyenda, que incluye su propia lógica de cálculo de éxitos.</p>
+                <h4>Leyenda: Lanzador Legendario</h4>
+                <p>Lanzador digital oficial con licencia de Mito Editorial para el juego de rol Leyenda, con cálculo automático de éxitos y pifias.</p>
                 <a href="https://play.google.com/store/apps/details?id=com.rolesencia.lanzadr" target="_blank" rel="noopener noreferrer">
                   <img src="assets/images/badge-playstore.svg" alt="Disponible en Google Play" class="playstore-badge">
                 </a>
@@ -205,36 +438,29 @@
 
             <div class="inner-card">
               <div class="inner-card-img-wrapper">
-                <img src="assets/images/mockup-asistenTZ.png" alt="Mockup de AsistenTZ, asistente digital para organizar partidas de rol" class="inner-card-img">
+                <img src="assets/images/mockup-asistenTZ.png" alt="Mockup de AsistenTZ, asistente digital para organizar partidas de Territorio Zombie" class="inner-card-img">
                 <button class="zoom-btn" aria-label="Ampliar imagen">
                   <img src="assets/images/icon-zoom.svg" alt="" class="zoom-icon">
                 </button>
               </div>
               <div class="inner-card-body">
-                <h4>AsistenTZ</h4>
-                <p>Es un gestor de personajes y campañas creado específicamente para el juego de rol Territorio Zombie.</p>
-              </div>
-            </div>
-
-            <div class="inner-card">
-              <div class="inner-card-img-wrapper">
-                <img src="assets/images/mockup-fotoxpress.png" alt="Mockup de FotoXPress, herramienta para gestión de fotos en torneos" class="inner-card-img">
-                <button class="zoom-btn" aria-label="Ampliar imagen">
-                  <img src="assets/images/icon-zoom.svg" alt="" class="zoom-icon">
-                </button>
-              </div>
-              <div class="inner-card-body">
-                <h4>FotoXPress</h4>
-                <p>Es un gestor rápido para organizar y borrar fotos en tu celular usando una mecánica de deslizamiento lateral.</p>
+                <h4>AsistenTZ — Territorio Zombie</h4>
+                <p>Gestor de personajes y apoyo de campaña creado para el juego de rol Territorio Zombie, en alianza con Primigenia Austral.</p>
+                <span class="status-badge">En desarrollo · Junto al nuevo manual</span>
               </div>
             </div>
           </div>
         </article>
+      </div>
+    </section>
 
-        <!-- Artículo: Juegos de Rol -->
+    <!-- Contenido de Rol -->
+    <section id="contenido" class="section personal">
+      <h2 class="section-title">Contenido y Charlas de Rol</h2>
+      <div class="personal-container">
         <article class="personal-card" id="rol">
-          <h3>Juegos de Rol</h3>
-          <p>Desarrollo de experiencias narrativas atractivas y dinámicas.</p>
+          <h3>Dirección de Partidas y Narrativa</h3>
+          <p>Videos y herramientas prácticas para directores de juego y mesas narrativas.</p>
 
           <div class="cards-grid">
             <div class="inner-card">
@@ -283,52 +509,89 @@
             </div>
           </div>
         </article>
-
       </div>
     </section>
 
-    <!-- Formulario de Contacto -->
+    <!-- Redes de Rolesencia -->
+    <section id="network" class="section network">
+      <h2 class="section-title">Redes de Rolesencia</h2>
+      <div class="network-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Instagram</th>
+              <th>TikTok</th>
+              <th>YouTube</th>
+              <th>Itch.io</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <a href="https://www.instagram.com/rolesencia/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de Rolesencia">
+                  <img src="assets/images/icon-instagram.svg" alt="Instagram - Rolesencia" class="icono">
+                </a>
+              </td>
+              <td>
+                <a href="https://www.tiktok.com/@rolesencia" target="_blank" rel="noopener noreferrer" aria-label="TikTok de Rolesencia">
+                  <svg class="icono" viewBox="0 0 24 24" fill="#1A1A2E" role="img" aria-label="TikTok - Rolesencia">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                  </svg>
+                </a>
+              </td>
+              <td>
+                <a href="https://www.youtube.com/@rolesencia" target="_blank" rel="noopener noreferrer" aria-label="YouTube de Rolesencia">
+                  <img src="assets/images/icon-youtube.svg" alt="YouTube - Rolesencia" class="icono">
+                </a>
+              </td>
+              <td>
+                <a href="https://rolesencia.itch.io/" target="_blank" rel="noopener noreferrer" aria-label="Itch.io de Rolesencia">
+                  <img src="assets/images/icon-itch-io.svg" alt="Itch.io - Rolesencia" class="icono">
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Contacto Directo (sin mail expuesto en HTML) -->
     <section id="contact" class="section contact">
-      <h2 class="section-title">Hablemos de Código y Narrativa</h2>
-      <p class="contact-desc">Siempre estoy buscando nuevos desafíos para codear en Kotlin o diseñar nuevos hacks para juegos de mesa. Si tenés una idea para una aplicación móvil, necesitás un Game Master para un evento, o simplemente querés hablar de arquitecturas de software, dejame tu mensaje abajo.</p>
+      <h2 class="section-title">Contacto</h2>
+      <p class="contact-desc">
+        ¿Probaste alguna de nuestras apps en tu mesa, tenés feedback, necesitás soporte o representás a una editorial de rol? Escribinos por Instagram o revelá el correo para enviarnos un mensaje.
+      </p>
 
-      <form id="contact-form" class="contact-form" action="" method="post">
-        <div class="form-group">
-          <label for="name">Nombre:</label>
-          <input type="text" id="name" name="name" placeholder="Ej: Santiago" required>
-        </div>
+      <div class="contact-actions">
+        <a href="https://www.instagram.com/rolesencia/" target="_blank" rel="noopener noreferrer" class="contact-btn contact-btn-ig">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/>
+          </svg>
+          Escribinos por Instagram (@rolesencia)
+        </a>
 
-        <div class="form-group">
-          <label for="email">Correo Electrónico:</label>
-          <input type="email" id="email" name="email" placeholder="correo@ejemplo.com" required>
-        </div>
+        <button type="button" id="reveal-email-btn" class="btn-outline-dark contact-btn">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/>
+          </svg>
+          Contactar por correo
+        </button>
+      </div>
 
-        <div class="form-group">
-          <label for="redes">Redes Sociales (opcional):</label>
-          <input type="text" id="redes" name="redes" placeholder="Discord: @santiii">
-        </div>
-
-        <div class="form-group">
-          <label for="message">Mensaje:</label>
-          <textarea id="message" name="message" rows="5" placeholder="Escribe tu mensaje ..." required></textarea>
-        </div>
-
-        <button type="submit" class="btn btn-primary">Enviar Mensaje</button>
-      </form>
-
-      <div id="form-feedback" class="form-feedback hidden"></div>
+      <div id="email-reveal-box" class="email-reveal-box hidden" aria-live="polite"></div>
     </section>
 
   </main>
 
   <!-- Pie de página -->
   <footer class="footer">
-    <p>&copy; 2026 Rolesencia | Desarrollado por Lucas Eliel Sosa</p>
-    <p>Proyecto Final (PFO1) - Desarrollo de Sistemas Web Front End</p>
+    <p>&copy; 2026 Rolesencia · Creado por Lucas Eliel Sosa</p>
     <div class="footer-links">
-      <a class="nav-link" href="https://github.com/Strashoy" target="_blank" rel="noopener noreferrer">Mi Perfil de GitHub</a>
-      <a class="nav-link nav-cta" href="https://github.com/Strashoy/landing_personal" target="_blank" rel="noopener noreferrer">Repositorio del Proyecto</a>
-      <a class="nav-link" href="https://www.linkedin.com/in/lucasesosa/" target="_blank" rel="noopener noreferrer">Mi Perfil de LinkedIn</a>
+      <a class="nav-link" href="/dado-dice/discord">Guía Discord</a>
+      <a class="nav-link" href="/privacidad/dado-dice">Política de privacidad</a>
+      <a class="nav-link" href="/terminos/dado-dice">Términos de uso</a>
+      <a class="nav-link" href="https://www.linkedin.com/in/lucasesosa/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a class="nav-link" href="https://github.com/Strashoy" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </footer>
 
